@@ -1,0 +1,2963 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Análisis de Emociones de Texto · Paul Ekman &amp; Ecosistema R</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --accent: #7c3aed;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 18px 48px rgba(15, 23, 42, 0.14);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1e3a8a 100%);
+      color: #fff;
+      padding: 2.2rem 1.5rem 2.6rem;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .hero-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    .hero-badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.9rem;
+    }
+    .lab-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      color: #dbeafe;
+    }
+    .hero h1 {
+      font-size: clamp(1.65rem, 3vw, 2.35rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.45rem;
+    }
+    .hero p {
+      color: #cbd5e1;
+      max-width: 820px;
+      font-size: 0.98rem;
+      margin-bottom: 1.25rem;
+    }
+    .pkg-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .pkg-pill {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.32rem 0.72rem;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #93c5fd;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .pkg-pill:hover {
+      background: rgba(59, 130, 246, 0.28);
+      border-color: #93c5fd;
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1280px;
+      margin: -1.3rem auto 3rem;
+      padding: 0 1.25rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.45rem;
+      margin-bottom: 1.35rem;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.1rem;
+    }
+    .section-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .section-subtitle {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+    .r-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      white-space: nowrap;
+    }
+
+    /* Genre & Sample Controls */
+    .controls-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      margin-bottom: 0.9rem;
+    }
+    .genre-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+    .genre-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--text-secondary);
+      padding: 0.46rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .genre-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .genre-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+    }
+
+    .sample-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 0.55rem 1.05rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    .btn-secondary {
+      background: var(--surface-soft);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover { background: #e2e8f0; }
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover { background: var(--surface-soft); color: var(--text); }
+    .btn-lg {
+      padding: 0.78rem 1.5rem;
+      font-size: 0.95rem;
+      border-radius: 12px;
+    }
+
+    /* Textarea */
+    .textarea-wrap {
+      position: relative;
+    }
+    textarea#inputText {
+      width: 100%;
+      min-height: 210px;
+      max-height: 460px;
+      resize: vertical;
+      padding: 1rem 1.1rem;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.96rem;
+      line-height: 1.65;
+      color: var(--text);
+      background: #fcfdff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    textarea#inputText:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      background: #fff;
+    }
+
+    .meter-bar-wrap {
+      margin-top: 0.65rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .word-progress {
+      flex: 1;
+      min-width: 180px;
+      max-width: 340px;
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .word-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+    .limit-warning {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .options-bar {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.9rem;
+    }
+    .options-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+    .option-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .select-inline {
+      font-family: inherit;
+      font-size: 0.83rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text);
+    }
+
+    /* Pipeline Strip */
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.7rem;
+      margin-bottom: 1.35rem;
+    }
+    .pipe-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.8rem 0.9rem;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.03);
+      position: relative;
+    }
+    .pipe-pkg {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.25rem;
+    }
+    .pipe-val {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .pipe-desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.35rem;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.2rem;
+      box-shadow: var(--shadow);
+      border-top: 4px solid var(--primary);
+    }
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 0.3rem;
+    }
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 0.25rem;
+    }
+
+    /* Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 1.25rem;
+      margin-bottom: 1.35rem;
+    }
+    .col-7 { grid-column: span 7; }
+    .col-5 { grid-column: span 5; }
+    .col-12 { grid-column: span 12; }
+
+    @media (max-width: 960px) {
+      .col-7, .col-5 { grid-column: span 12; }
+    }
+
+    .chart-box {
+      width: 100%;
+      min-height: 290px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .chart-box svg {
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    /* Interpretation Box */
+    .interp-box {
+      margin-top: 1rem;
+      padding: 0.9rem 1.05rem;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+      border-left: 4px solid var(--primary);
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+    .interp-box strong {
+      color: var(--text);
+    }
+    .interp-label {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary);
+      margin-bottom: 0.25rem;
+    }
+
+    /* Extensive Valence Analysis Panel */
+    .valence-deep {
+      margin-top: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .valence-section-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 0.55rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .valence-bar-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+    }
+    .valence-stacked-bar {
+      display: flex;
+      width: 100%;
+      height: 16px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #e2e8f0;
+      margin: 0.55rem 0 0.75rem;
+    }
+    .vseg-pos { background: #16a34a; transition: width 0.45s ease; }
+    .vseg-neu { background: #06b6d4; transition: width 0.45s ease; }
+    .vseg-neg { background: #dc2626; transition: width 0.45s ease; }
+
+    .valence-metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 0.65rem;
+    }
+    .vmetric {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.65rem 0.8rem;
+    }
+    .vmetric-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+    }
+    .vmetric-val {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 0.12rem;
+    }
+    .vmetric-sub {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .acts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.75rem;
+    }
+    .act-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem 0.95rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.42rem;
+      border-top: 3px solid var(--border-strong);
+    }
+    .act-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+    .act-name {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .act-range {
+      font-size: 0.73rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+    }
+    .act-score-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+    }
+    .act-words {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+      margin-top: 0.15rem;
+    }
+    .act-chip {
+      font-size: 0.73rem;
+      padding: 0.14rem 0.45rem;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+    .act-desc {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      border-top: 1px dashed var(--border);
+      padding-top: 0.4rem;
+      margin-top: auto;
+    }
+
+    .critical-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.75rem;
+    }
+    .critical-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 0.85rem 0.95rem;
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+    }
+    .critical-card strong { color: var(--text); }
+    .interp-deep-list {
+      margin: 0.45rem 0 0 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    /* Word Cloud */
+    .wordcloud-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .wc-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 390px;
+      border-radius: 12px;
+      background: radial-gradient(circle at center, #ffffff 0%, #f8fafc 100%);
+      border: 1px dashed var(--border-strong);
+      overflow: hidden;
+    }
+    #wordCloudCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+    .wc-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      color: #fff;
+      padding: 0.5rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      z-index: 10;
+      max-width: 240px;
+    }
+
+    /* Ekman 6 Emotion Boxes */
+    .ekman-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1rem;
+    }
+    .ekman-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.05rem;
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .ekman-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 22px rgba(15,23,42,0.07);
+    }
+    .ekman-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .ekman-title {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .ekman-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .ekman-stat {
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+    }
+    .ekman-bar {
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .ekman-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+    .word-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      min-height: 30px;
+    }
+    .word-chip {
+      font-size: 0.78rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-weight: 500;
+    }
+    .word-chip span {
+      font-size: 0.7rem;
+      font-weight: 700;
+      opacity: 0.7;
+      margin-left: 0.2rem;
+    }
+    .ekman-note {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      border-top: 1px dashed var(--border-strong);
+      padding-top: 0.55rem;
+      margin-top: auto;
+    }
+
+    /* Classification Table */
+    .table-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-bottom: 0.9rem;
+      align-items: center;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 190px;
+      padding: 0.48rem 0.8rem;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      font-size: 0.85rem;
+      font-family: inherit;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 380px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #f1f5f9;
+      text-align: left;
+      padding: 0.7rem 0.85rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-strong);
+      z-index: 1;
+    }
+    tbody td {
+      padding: 0.62rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr:hover { background: #f8fafc; }
+
+    .badge-emotion {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .badge-pol {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.16rem 0.5rem;
+      border-radius: 6px;
+    }
+    .pol-pos { background: #dcfce7; color: #166534; }
+    .pol-neg { background: #fee2e2; color: #991b1b; }
+    .pol-neu { background: #e0f2fe; color: #075985; }
+
+    /* Annotated Text */
+    .annotated-box {
+      max-height: 290px;
+      overflow-y: auto;
+      padding: 1.05rem;
+      border-radius: 12px;
+      background: #fcfdff;
+      border: 1px solid var(--border);
+      line-height: 1.95;
+      font-size: 0.93rem;
+      white-space: pre-wrap;
+    }
+    .hl-word {
+      padding: 0.1rem 0.34rem;
+      border-radius: 5px;
+      font-weight: 600;
+      border-bottom: 2px solid transparent;
+      cursor: help;
+    }
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.79rem;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    /* Story CTA Banner */
+    .story-cta {
+      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #1e40af 100%);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 2rem 1.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+      box-shadow: var(--shadow-lg);
+      margin-top: 1.75rem;
+    }
+    .story-cta h2 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin-bottom: 0.35rem;
+    }
+    .story-cta p {
+      color: #c7d2fe;
+      max-width: 720px;
+      font-size: 0.92rem;
+    }
+    .btn-story {
+      background: #fbbf24;
+      color: #0f172a;
+      font-weight: 800;
+      padding: 0.85rem 1.45rem;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.94rem;
+      box-shadow: 0 8px 24px rgba(251, 191, 36, 0.35);
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+    .btn-story:hover {
+      background: #f59e0b;
+      transform: translateY(-2px);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-panel {
+      background: #fff;
+      width: 100%;
+      max-width: 960px;
+      max-height: 90vh;
+      border-radius: 20px;
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: modalIn 0.22s ease-out;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-header {
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      color: #fff;
+      padding: 1.3rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .modal-close {
+      background: rgba(255,255,255,0.14);
+      border: none;
+      color: #fff;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-close:hover { background: rgba(255,255,255,0.26); }
+    .modal-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: #f8fafc;
+      padding: 0 1.25rem;
+      gap: 0.5rem;
+    }
+    .modal-tab {
+      padding: 0.85rem 1.1rem;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+    }
+    .modal-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .modal-body {
+      padding: 1.5rem;
+      overflow-y: auto;
+      line-height: 1.7;
+    }
+    .pkg-story-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    .pkg-story-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.1rem;
+      background: #f8fafc;
+    }
+    .pkg-story-card h4 {
+      font-family: var(--font-mono);
+      color: #1d4ed8;
+      font-size: 1rem;
+      margin-bottom: 0.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pkg-origin {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 0.55rem;
+    }
+    .pkg-story-card p {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+    }
+    .turing-banner {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 1px solid #fcd34d;
+      border-radius: 14px;
+      padding: 1.25rem;
+      margin-bottom: 1.15rem;
+    }
+    .turing-banner h3 {
+      color: #92400e;
+      margin-bottom: 0.4rem;
+    }
+    .bridge-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 0.85rem;
+      margin: 1rem 0;
+    }
+    .bridge-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid #7c3aed;
+      border-radius: 10px;
+      padding: 0.9rem;
+      font-size: 0.86rem;
+    }
+    .bridge-card strong { display: block; margin-bottom: 0.25rem; color: var(--text); }
+
+    .hidden { display: none !important; }
+
+    /* Empty state */
+    .empty-msg {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      padding: 1.25rem 1rem 2rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HERO HEADER -->
+  <header class="hero">
+    <div class="hero-inner">
+      <h1>Simulador de Análisis de Emociones de Texto</h1>
+      <p>
+        Analiza discursos políticos, canciones, poemas, campañas o narrativas aplicando el flujo clásico de minería de texto en R
+        y clasificando el lenguaje según las <strong>6 emociones básicas universales de Paul Ekman</strong>.
+      </p>
+      <div class="pkg-pills" title="Haz clic en cualquier paquete para conocer su historia">
+        <span style="font-size:0.78rem;color:#94a3b8;margin-right:0.25rem;">Paquetes simulados:</span>
+        <button class="pkg-pill" data-open-story="packages">library("syuzhet")</button>
+        <button class="pkg-pill" data-open-story="packages">library("RColorBrewer")</button>
+        <button class="pkg-pill" data-open-story="packages">library("NLP")</button>
+        <button class="pkg-pill" data-open-story="packages">library("tokenizers")</button>
+        <button class="pkg-pill" data-open-story="packages">library("tm")</button>
+        <button class="pkg-pill" data-open-story="packages">library("wordcloud")</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- INPUT STUDIO -->
+    <section class="card">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">📝 Estudio de Entrada de Texto</h2>
+          <p class="section-subtitle">Selecciona el tipo de obra, pega tu texto (hasta 5,000 palabras), sube un archivo .txt o prueba un ejemplo precargado.</p>
+        </div>
+        <span class="r-tag">Corpus · tm + tokenizers</span>
+      </div>
+
+      <div class="controls-top">
+        <div class="genre-group" id="genreGroup">
+          <button class="genre-btn active" data-genre="discurso">🏛️ Discurso Político</button>
+          <button class="genre-btn" data-genre="cancion">🎵 Canción</button>
+          <button class="genre-btn" data-genre="poema">✒️ Poema</button>
+          <button class="genre-btn" data-genre="otros">📣 Otros / Narrativa</button>
+        </div>
+        <div class="sample-actions">
+          <button class="btn btn-secondary" id="btnLoadSample">✨ Cargar ejemplo del género</button>
+          <label class="btn btn-ghost" for="fileUpload" style="cursor:pointer;">📂 Subir .txt</label>
+          <input type="file" id="fileUpload" accept=".txt,.md,.csv" class="hidden" />
+          <button class="btn btn-ghost" id="btnClear">🗑️ Limpiar</button>
+        </div>
+      </div>
+
+      <div class="textarea-wrap">
+        <textarea id="inputText" placeholder="Escribe o pega aquí un discurso político, letra de canción, poema o cualquier texto de hasta 5,000 palabras..."></textarea>
+      </div>
+
+      <div class="meter-bar-wrap">
+        <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+          <span id="wordCountLabel"><strong>0</strong> / 5,000 palabras</span>
+          <div class="word-progress"><div class="word-progress-fill" id="wordProgressFill"></div></div>
+          <span id="charCountLabel">0 caracteres · ~0 min lectura</span>
+        </div>
+        <span id="limitWarning" class="limit-warning hidden">⚠️ Límite de 5,000 palabras superado: se analizarán las primeras 5,000 palabras.</span>
+      </div>
+
+      <div class="options-bar">
+        <div class="options-left">
+          <label class="option-check">
+            <input type="checkbox" id="optStopwords" checked />
+            Filtrar palabras vacías (<code>tm::stopwords</code>)
+          </label>
+          <label class="option-check">
+            <input type="checkbox" id="optNegation" checked />
+            Detectar negaciones (<code>NLP</code> contextual)
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:0.4rem;">
+            Paleta <code>RColorBrewer</code>:
+            <select id="paletteSelect" class="select-inline">
+              <option value="ekman">Ekman Laboratorio (Estándar)</option>
+              <option value="Set2">RColorBrewer :: Set2</option>
+              <option value="Dark2">RColorBrewer :: Dark2</option>
+              <option value="Paired">RColorBrewer :: Paired</option>
+              <option value="Spectral">RColorBrewer :: Spectral</option>
+            </select>
+          </label>
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-lg" id="btnAnalyze">🚀 Analizar Emociones</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS AREA -->
+    <div id="resultsSection" class="hidden">
+
+      <!-- SIMULATED R PIPELINE TELEMETRY -->
+      <section class="pipeline-grid" id="pipelineStrip"></section>
+
+      <!-- EXECUTIVE KPI CARDS -->
+      <section class="kpi-grid" id="kpiGrid"></section>
+
+      <!-- CHARTS: PAUL EKMAN ANALYSIS -->
+      <section class="charts-grid">
+        <!-- Bar Chart -->
+        <div class="card col-7" style="margin-bottom:0;">
+          <div class="section-header">
+            <div>
+              <h3 class="section-title">📊 Emociones Básicas (Teoría de Paul Ekman)</h3>
+              <p class="section-subtitle">Frecuencia y peso porcentual de las 6 emociones universales detectadas en el texto.</p>
+            </div>
+            <span class="r-tag">syuzhet + RColorBrewer</span>
+          </div>
+          <div class="chart-box" id="barChartBox"></div>
+          <div class="interp-box" id="barInterp"></div>
+        </div>
+
+        <!-- Radar Chart -->
+        <div class="card col-5" style="margin-bottom:0;">
+          <div class="section-header">
+            <div>
+              <h3 class="section-title">🕸️ Perfil Radar de Ekman</h3>
+              <p class="section-subtitle">Equilibrio y huella emocional multidimensional de la obra.</p>
+            </div>
+            <span class="r-tag">Perfil Emocional</span>
+          </div>
+          <div class="chart-box" id="radarChartBox"></div>
+          <div class="interp-box" id="radarInterp"></div>
+        </div>
+
+        <!-- Narrative Emotional Arc (syuzhet) -->
+        <div class="card col-12" style="margin-bottom:0;">
+          <div class="section-header">
+            <div>
+              <h3 class="section-title">📈 Arco Narrativo Emocional a lo Largo del Texto</h3>
+              <p class="section-subtitle">Evolución de la valencia emocional (positiva vs. negativa) desde el inicio hasta el cierre, simulando <code>syuzhet::get_dct_transform()</code>.</p>
+            </div>
+            <span class="r-tag">syuzhet · Trayectoria</span>
+          </div>
+          <div class="chart-box" style="min-height:240px;" id="arcChartBox"></div>
+          <div class="valence-deep" id="valenceDeepPanel"></div>
+          <div class="interp-box" id="arcInterp"></div>
+        </div>
+      </section>
+
+      <!-- WORD CLOUD -->
+      <section class="card">
+        <div class="section-header">
+          <div>
+            <h3 class="section-title">☁️ Nube de Palabras Interactiva</h3>
+            <p class="section-subtitle">El tamaño refleja la frecuencia del término y el color indica su emoción dominante (pasa el cursor sobre cada palabra).</p>
+          </div>
+          <div class="wordcloud-toolbar">
+            <select id="wcModeSelect" class="select-inline">
+              <option value="all">Todas las palabras clave (tm + wordcloud)</option>
+              <option value="emotional">Solo palabras con carga emocional (syuzhet)</option>
+            </select>
+            <span class="r-tag">wordcloud + RColorBrewer</span>
+          </div>
+        </div>
+
+        <div class="wc-canvas-wrap">
+          <canvas id="wordCloudCanvas"></canvas>
+          <div class="wc-tooltip" id="wcTooltip"></div>
+        </div>
+
+        <div class="interp-box" id="wcInterp"></div>
+      </section>
+
+      <!-- 6 EKMAN EMOTION BOXES -->
+      <section class="card">
+        <div class="section-header">
+          <div>
+            <h3 class="section-title">🎭 Cuadros de Emociones y Léxico Clasificado (Paul Ekman)</h3>
+            <p class="section-subtitle">Desglose individual de cada emoción básica, palabras detonantes encontradas y su lectura psicológica según el género.</p>
+          </div>
+          <span class="r-tag">Clasificación Ekman</span>
+        </div>
+
+        <div class="ekman-grid" id="ekmanBoxes"></div>
+      </section>
+
+      <!-- DETAILED WORD CLASSIFICATION TABLE -->
+      <section class="card">
+        <div class="section-header">
+          <div>
+            <h3 class="section-title">📋 Cuadro Detallado de Palabras y Clasificación Emocional</h3>
+            <p class="section-subtitle">Matriz tokenizada con frecuencia, categoría emocional de Ekman, polaridad y peso semántico.</p>
+          </div>
+          <div style="display:flex;gap:0.5rem;align-items:center;">
+            <button class="btn btn-secondary" id="btnExportCsv">⬇️ Exportar CSV</button>
+            <span class="r-tag">tm::TermDocumentMatrix</span>
+          </div>
+        </div>
+
+        <div class="table-controls">
+          <input type="text" id="tableSearch" class="search-input" placeholder="Buscar palabra en el cuadro..." />
+          <select id="tableFilterEmotion" class="select-inline">
+            <option value="all">Todas las emociones</option>
+            <option value="alegria">Alegría</option>
+            <option value="tristeza">Tristeza</option>
+            <option value="ira">Ira</option>
+            <option value="miedo">Miedo</option>
+            <option value="sorpresa">Sorpresa</option>
+            <option value="asco">Asco</option>
+          </select>
+          <select id="tableSort" class="select-inline">
+            <option value="freq">Ordenar por frecuencia</option>
+            <option value="alpha">Ordenar A → Z</option>
+            <option value="emotion">Ordenar por emoción</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Palabra (Token)</th>
+                <th>Frecuencia</th>
+                <th>Emoción (Paul Ekman)</th>
+                <th>Polaridad</th>
+                <th>Intensidad</th>
+                <th>Proceso R</th>
+              </tr>
+            </thead>
+            <tbody id="classificationTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="interp-box" id="tableInterp"></div>
+      </section>
+
+      <!-- ANNOTATED TEXT VIEWER -->
+      <section class="card">
+        <div class="section-header">
+          <div>
+            <h3 class="section-title">🔎 Texto Anotado Emocionalmente</h3>
+            <p class="section-subtitle">Visualiza directamente dentro del texto original qué palabras activan cada emoción de Paul Ekman.</p>
+          </div>
+          <span class="r-tag">NLP · Anotación Léxica</span>
+        </div>
+        <div class="legend-row" id="annotatedLegend"></div>
+        <div class="annotated-box" id="annotatedText"></div>
+      </section>
+
+    </div>
+
+    <!-- FINAL HISTORY & ALAN TURING CTA BUTTON -->
+    <section class="story-cta">
+      <div>
+        <h2>📜 ¿De dónde salen estos paquetes y qué tienen que ver con Alan Turing?</h2>
+        <p>
+          Descubre la historia de los 6 paquetes de programación en R (<code>syuzhet</code>, <code>RColorBrewer</code>, <code>NLP</code>,
+          <code>tokenizers</code>, <code>tm</code>, <code>wordcloud</code>) y cómo los códigos descifrados por Alan Turing en la Segunda Guerra Mundial
+          dieron origen a los algoritmos que hoy decodifican emociones humanas en textos.
+        </p>
+      </div>
+      <button class="btn-story" id="btnOpenStory">📖 Ver Historia de Paquetes y Alan Turing</button>
+    </section>
+
+  </main>
+
+  <footer>
+    Simulador educativo de Neuromarketing y Minería de Texto · Teoría de las Emociones Básicas de Paul Ekman · Ecosistema conceptual de R.
+  </footer>
+
+  <!-- MODAL: STORY OF PACKAGES & ALAN TURING -->
+  <div class="modal-backdrop" id="storyModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalTitle" style="font-size:1.2rem;font-weight:800;">Historia del Código: Paquetes de R y el Legado de Alan Turing</h3>
+          <p style="font-size:0.83rem;color:#bfdbfe;">El puente entre la criptografía de Bletchley Park y el análisis emocional de textos modernos</p>
+        </div>
+        <button class="modal-close" id="btnCloseModal" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="modal-tabs">
+        <button class="modal-tab active" data-tab="packages">📦 Los 6 Paquetes de R</button>
+        <button class="modal-tab" data-tab="turing">🔐 Alan Turing y los Códigos Descifrados</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- TAB 1: PACKAGES -->
+        <div id="tabPackages">
+          <p style="color:var(--text-secondary);font-size:0.93rem;">
+            En el lenguaje de programación estadística <strong>R</strong>, analizar un discurso político, una canción o un poema no ocurre en un solo paso mágico:
+            se construye como una cadena de ensamblaje donde cada paquete cumple una función científica precisa. Estos son los <strong>6 paquetes extraídos de tu código</strong> y su historia:
+          </p>
+
+          <div class="pkg-story-grid">
+            <div class="pkg-story-card">
+              <h4><span>syuzhet</span> <span>🎭</span></h4>
+              <div class="pkg-origin">Creado por Matthew L. Jockers · Nebraska Literary Lab (2015)</div>
+              <p>
+                Su nombre proviene del formalismo ruso: <em>fábula</em> es el orden cronológico de una historia y <strong>syuzhet</strong> es la forma artística en que se narra.
+                Nació para estudiar novelas literarias y descubrir sus "arcos emocionales" ocultos mediante diccionarios léxicos (NRC, Syuzhet, Bing, Afinn).
+                En este simulador inspira el cálculo de emociones de Paul Ekman y la curva del <strong>arco narrativo</strong>.
+              </p>
+            </div>
+
+            <div class="pkg-story-card">
+              <h4><span>RColorBrewer</span> <span>🎨</span></h4>
+              <div class="pkg-origin">Erich Neuwirth basado en Cynthia Brewer (ColorBrewer, 2002)</div>
+              <p>
+                La geógrafa y cartógrafa <strong>Cynthia Brewer</strong> diseñó científicamente paletas cromáticas para que los mapas fueran legibles incluso para personas con daltonismo.
+                <code>RColorBrewer</code> llevó esa ciencia del color a R. Aquí permite elegir paletas (<code>Set2</code>, <code>Dark2</code>, <code>Spectral</code>, <code>Paired</code>) para distinguir cada emoción con claridad visual.
+              </p>
+            </div>
+
+            <div class="pkg-story-card">
+              <h4><span>NLP</span> <span>🧠</span></h4>
+              <div class="pkg-origin">Kurt Hornik · R Core Team (Natural Language Processing)</div>
+              <p>
+                Es la columna vertebral del <strong>Procesamiento de Lenguaje Natural</strong> en R. Provee las estructuras de datos y clases base para anotar oraciones,
+                detectar relaciones gramaticales, contexto y polaridad (como cuando una negación invierte una emoción: <em>"no tengo miedo"</em>).
+                Sin <code>NLP</code>, los paquetes superiores no podrían comunicarse entre sí.
+              </p>
+            </div>
+
+            <div class="pkg-story-card">
+              <h4><span>tokenizers</span> <span>✂️</span></h4>
+              <div class="pkg-origin">Lincoln Mullen · Comunidad rOpenSci (2016)</div>
+              <p>
+                Las computadoras no comprenden párrafos completos de golpe; necesitan dividir el flujo continuo de texto en unidades atómicas llamadas <strong>tokens</strong>
+                (palabras, oraciones o n-gramas). <code>tokenizers</code> realiza esa segmentación a gran velocidad respetando acentos, signos y fronteras lingüísticas.
+              </p>
+            </div>
+
+            <div class="pkg-story-card">
+              <h4><span>tm</span> <span>🧹</span></h4>
+              <div class="pkg-origin">Ingo Feinerer &amp; Kurt Hornik · Universidad de Economía de Viena (2008)</div>
+              <p>
+                Abreviatura de <em>Text Mining</em> (Minería de Texto). Convierte documentos crudos en un <strong>Corpus</strong> estructurado: pasa todo a minúsculas,
+                elimina puntuación, números y palabras vacías (<em>stopwords</em> como "el", "de", "que"), y construye la famosa <strong>Matriz Término-Documento</strong> para contar frecuencias exactas.
+              </p>
+            </div>
+
+            <div class="pkg-story-card">
+              <h4><span>wordcloud</span> <span>☁️</span></h4>
+              <div class="pkg-origin">Ian Fellows · UCLA Statistics (2011)</div>
+              <p>
+                Transforma tablas frías de frecuencias léxicas en una <strong>nube espacial de palabras</strong> donde los conceptos más influyentes destacan por tamaño y color.
+                Es una herramienta clave en neuromarketing y análisis político porque revela en segundos el "mapa mental" dominante de un mensaje.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: ALAN TURING -->
+        <div id="tabTuring" class="hidden">
+          <div class="turing-banner">
+            <h3>🔐 Alan Turing (1912–1954): El descifrador de códigos que enseñó a las máquinas a leer</h3>
+            <p style="font-size:0.9rem;color:#78350f;">
+              Antes de que existieran R, Python o el análisis de sentimientos, el matemático británico <strong>Alan Mathison Turing</strong> sentó las bases teóricas de toda la computación moderna
+              (la <em>Máquina de Turing</em>, 1936) y demostró que el lenguaje y los símbolos ocultos podían descifrarse matemáticamente.
+            </p>
+          </div>
+
+          <p style="font-size:0.92rem;color:var(--text-secondary);margin-bottom:0.85rem;">
+            Durante la Segunda Guerra Mundial, Turing trabajó en secreto en <strong>Bletchley Park</strong> (Reino Unido) con una misión decisiva:
+            romper los mensajes interceptados de la máquina cifradora alemana <strong>Enigma</strong> (y colaborar en los métodos que ayudaron contra el cifrado <strong>Lorenz</strong>).
+            Cada día los códigos cambiaban entre billones de combinaciones posibles. Para vencerla, Turing diseñó la máquina electromecánica <strong>Bombe</strong> y desarrolló técnicas
+            estadísticas como el <em>Banburismus</em>: contar frecuencias de símbolos, buscar patrones repetitivos ("cribs" o palabras probables como informes meteorológicos) y calcular probabilidades matemáticas para revelar el significado escondido detrás del ruido.
+          </p>
+
+          <p style="font-size:0.92rem;color:var(--text-secondary);margin-bottom:1rem;">
+            Más tarde, en 1950, Turing publicó su célebre artículo <em>"Computing Machinery and Intelligence"</em>, donde propuso el <strong>Test de Turing</strong>:
+            evaluar si una máquina puede procesar y responder al lenguaje humano de manera indistinguible de una persona. Ese fue el acta de nacimiento de la Inteligencia Artificial y del Procesamiento de Lenguaje Natural (<code>NLP</code>).
+          </p>
+
+          <h4 style="font-size:1rem;font-weight:800;margin:1rem 0 0.5rem;">🔗 ¿Cómo se conecta Alan Turing con este Simulador de Emociones?</h4>
+          <div class="bridge-grid">
+            <div class="bridge-card">
+              <strong>1. Del mensaje cifrado al texto humano</strong>
+              En Bletchley Park se separaban cadenas cifradas en caracteres y patrones repetitivos. Hoy, <code>tokenizers</code> y <code>tm</code> hacen exactamente lo mismo: descomponen discursos, poemas o canciones en tokens medibles eliminando el "ruido" (stopwords).
+            </div>
+            <div class="bridge-card">
+              <strong>2. Análisis de frecuencias: Enigma → Wordcloud</strong>
+              Descifrar Enigma dependía de detectar qué letras y secuencias se repetían más de lo esperado por azar. Nuestra matriz de frecuencias y la nube de <code>wordcloud</code> heredan ese mismo principio estadístico para revelar qué obsesiones o promesas dominan un texto.
+            </div>
+            <div class="bridge-card">
+              <strong>3. Probabilidad e intención: Bombe → Syuzhet &amp; Ekman</strong>
+              Turing asignaba pesos estadísticos para deducir la intención oculta de un mensaje militar. Hoy, <code>syuzhet</code> y <code>NLP</code> asignan pesos léxicos para descifrar el <strong>código emocional oculto</strong> de un mensaje humano, traduciéndolo al mapa universal de <strong>Paul Ekman</strong> (Alegría, Tristeza, Ira, Miedo, Sorpresa y Asco).
+            </div>
+          </div>
+
+          <div class="interp-box" style="margin-top:1rem;">
+            <span class="interp-label">Reflexión para Neuromarketing</span><br />
+            Si en 1940 descifrar códigos salvó millones de vidas al revelar estrategias ocultas, hoy descifrar el <strong>código emocional de las palabras</strong> permite comprender cómo los discursos movilizan votos, cómo una canción genera empatía o cómo un poema evoca memoria. Cada vez que pulsas <em>"Analizar Emociones"</em>, ejecutas una descendiente directa de las ideas de Alan Turing.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================================
+       1. CONFIGURATION: PAUL EKMAN EMOTIONS & RColorBrewer PALETTES
+       ============================================================================ */
+    const EKMAN_ORDER = ['alegria', 'tristeza', 'ira', 'miedo', 'sorpresa', 'asco'];
+
+    const EKMAN_META = {
+      alegria: {
+        label: 'Alegría',
+        emoji: '😊',
+        polarity: 1,
+        polLabel: 'Positiva',
+        ekmanDef: 'Activación placentera ligada al logro, la esperanza, el vínculo social y la recompensa.',
+        genreNote: {
+          discurso: 'Proyecta optimismo, cohesión ciudadana, confianza en el futuro y sentido de victoria colectiva.',
+          cancion: 'Transmite celebración, enamoramiento, energía vital y conexión afectiva luminosa.',
+          poema: 'Evoca plenitud estética, luz interior, serenidad o exaltación de la belleza.',
+          otros: 'Refuerza la propuesta de valor, la satisfacción y la asociación positiva de marca o relato.'
+        }
+      },
+      tristeza: {
+        label: 'Tristeza',
+        emoji: '😢',
+        polarity: -1,
+        polLabel: 'Negativa',
+        ekmanDef: 'Respuesta ante la pérdida, la nostalgia, el desamparo o la empatía por el sufrimiento.',
+        genreNote: {
+          discurso: 'Apela a la memoria histórica, al dolor social y a la urgencia moral de reparar injusticias.',
+          cancion: 'Conecta mediante vulnerabilidad, desamor, añoranza y catarsis emocional profunda.',
+          poema: 'Construye melancolía lírica, introspección existencial y belleza en la ausencia.',
+          otros: 'Sensibiliza a la audiencia exponiendo una carencia o problema que despierta empatía.'
+        }
+      },
+      ira: {
+        label: 'Ira',
+        emoji: '😠',
+        polarity: -1,
+        polLabel: 'Negativa',
+        ekmanDef: 'Energía defensiva frente a injusticias, obstáculos, traición o violación de valores.',
+        genreNote: {
+          discurso: 'Moviliza indignación, señala responsables y activa la energía de protesta o cambio firme.',
+          cancion: 'Canaliza rebeldía, reclamo apasionado, ruptura o denuncia social con alta intensidad.',
+          poema: 'Expresa pasión volcánica, tormento o confrontación intensa contra el destino.',
+          otros: 'Evidencia frustración crítica o urgencia frente a un conflicto que exige acción inmediata.'
+        }
+      },
+      miedo: {
+        label: 'Miedo',
+        emoji: '😨',
+        polarity: -1,
+        polLabel: 'Negativa',
+        ekmanDef: 'Sistema de alerta ante peligro real o percibido, incertidumbre y necesidad de protección.',
+        genreNote: {
+          discurso: 'Advierte riesgos, crisis o amenazas externas para enfatizar seguridad y liderazgo protector.',
+          cancion: 'Refleja inseguridad afectiva, vértigo ante la pérdida o sombra nocturna.',
+          poema: 'Crea atmósfera de abismo, misterio inquietante o fragilidad humana ante lo desconocido.',
+          otros: 'Activa la aversión a la pérdida (principio clave en neuromarketing) y busca certidumbre.'
+        }
+      },
+      sorpresa: {
+        label: 'Sorpresa',
+        emoji: '😮',
+        polarity: 0.35,
+        polLabel: 'Neutra / Activadora',
+        ekmanDef: 'Reacción breve ante lo inesperado que captura atención inmediata y abre el foco cognitivo.',
+        genreNote: {
+          discurso: 'Introduce giros retóricos, hitos históricos o anuncios disruptivos que capturan titulares.',
+          cancion: 'Aporta magia, asombro y giros narrativos que rompen la rutina emocional del oyente.',
+          poema: 'Destaca epifanías, imágenes insólitas y maravilla contemplativa.',
+          otros: 'Dispara dopamina atencional: ideal para ganchos narrativos, innovación y diferenciación.'
+        }
+      },
+      asco: {
+        label: 'Asco',
+        emoji: '🤢',
+        polarity: -1,
+        polLabel: 'Negativa',
+        ekmanDef: 'Rechazo visceral físico o moral frente a lo corrupto, contaminado o éticamente intolerable.',
+        genreNote: {
+          discurso: 'Marca una frontera moral contundente contra la corrupción, el abuso o la hipocresía.',
+          cancion: 'Expresa hartazgo, rechazo visceral hacia falsedades, toxicidad o desengaños.',
+          poema: 'Introduce contraste crudo, decadencia o repudio frente a lo impuro y decadente.',
+          otros: 'Genera distanciamiento inmediato respecto a prácticas indeseables o antivalores.'
+        }
+      }
+    };
+
+    const BREWER_PALETTES = {
+      ekman:    { alegria: '#eab308', tristeza: '#3b82f6', ira: '#ef4444', miedo: '#8b5cf6', sorpresa: '#06b6d4', asco: '#10b981' },
+      Set2:     { alegria: '#e5c494', tristeza: '#8da0cb', ira: '#fc8d62', miedo: '#e78ac3', sorpresa: '#66c2a5', asco: '#a6d854' },
+      Dark2:    { alegria: '#e6ab02', tristeza: '#7570b3', ira: '#d95f02', miedo: '#e7298a', sorpresa: '#1b9e77', asco: '#66a61e' },
+      Paired:   { alegria: '#ff7f00', tristeza: '#1f78b4', ira: '#e31a1c', miedo: '#6a3d9a', sorpresa: '#33a02c', asco: '#b15928' },
+      Spectral: { alegria: '#fdae61', tristeza: '#3288bd', ira: '#d53e4f', miedo: '#5e4fa2', sorpresa: '#66c2a5', asco: '#abdda4' }
+    };
+
+    /* ============================================================================
+       2. SPANISH STOPWORDS (tm::stopwords("spanish")) & NEGATION CUES (NLP)
+       ============================================================================ */
+    const STOPWORDS_ES = new Set([
+      'a','aca','ahi','al','algo','algun','alguna','algunas','alguno','algunos','alla','alli','ambos','ante','antes',
+      'aquel','aquella','aquellas','aquello','aquellos','aqui','arriba','asi','atras','aun','aunque','bajo','bastante',
+      'bien','cada','casi','cerca','cierto','como','con','conmigo','conseguimos','conseguir','consigo','consigue',
+      'consiguen','consigues','contigo','contra','cual','cuales','cualquier','cualquiera','cuando','cuanto','cuantos',
+      'de','debajo','del','delante','demas','dentro','desde','despues','detras','donde','dos','durante','e','el','ella',
+      'ellas','ello','ellos','empleais','emplean','emplear','empleas','empleo','en','encima','entonces','entre','era',
+      'eramos','eran','eras','eres','es','esa','esas','ese','eso','esos','esta','estaba','estaban','estado','estais',
+      'estamos','estan','estar','estas','este','esto','estos','estoy','etc','fin','fue','fueron','fui','fuimos','gran',
+      'ha','habeis','haber','habia','habian','habra','hace','haceis','hacemos','hacen','hacer','haces','hacia','hago',
+      'hasta','hay','haya','he','hemos','hubo','incluso','ir','jamas','junto','la','las','le','les','lo','los','luego',
+      'mas','me','menos','mi','mientras','mio','mis','misma','mismas','mismo','mismos','modo','mucha','muchas','mucho',
+      'muchos','muy','nada','ni','ningun','ninguna','ninguno','no','nos','nosotras','nosotros','nuestra','nuestras',
+      'nuestro','nuestros','nunca','o','otra','otras','otro','otros','para','pero','poca','pocas','poco','pocos','podemos',
+      'poder','podria','podrian','poner','por','porque','pues','que','quien','quienes','quiza','quizas','sabe','saben',
+      'saber','se','sea','sean','segun','ser','sera','seran','si','sido','siempre','siendo','sin','sino','sobre','sois',
+      'solamente','solo','somos','son','soy','su','sus','suya','suyas','suyo','suyos','tal','tambien','tampoco','tan',
+      'tanto','te','tendremos','tendra','teneis','tenemos','tener','tengo','ti','tiempo','tiene','tienen','toda','todas',
+      'todavia','todo','todos','tras','tu','tus','tuya','tuyo','u','ultimo','un','una','unas','uno','unos','usa','usan',
+      'usar','usted','ustedes','va','vais','vamos','van','varios','vaya','ver','vez','vosotras','vosotros','voy','vuestra',
+      'vuestro','y','ya','yo','asi','dia','dias','ano','anos','hoy','ayer','manana','parte','vez','veces','cosa','cosas'
+    ]);
+
+    const NEGATION_WORDS = new Set(['no','ni','nunca','jamas','sin','tampoco','ningun','ninguna','nadie','nada']);
+
+    // Opposite emotion mapping when negated (lightweight contextual NLP rule)
+    const NEGATION_FLIP = {
+      alegria: 'tristeza',
+      tristeza: 'alegria',
+      miedo: 'alegria',
+      ira: 'alegria',
+      asco: 'alegria',
+      sorpresa: 'sorpresa'
+    };
+
+    /* ============================================================================
+       3. CURATED SPANISH EMOTION LEXICON (PAUL EKMAN + SYUZHET INTENSITY)
+          Normalized without accents; supports exact & stem prefix matching.
+       ============================================================================ */
+    const RAW_LEXICON = {
+      alegria: [
+        // Core joy, hope, love, victory, beauty, peace
+        'alegria','alegre','alegres','alegrar','feliz','felices','felicidad','dicha','dichoso','gozo','gozar','jubilo',
+        'entusiasmo','entusiasta','euforia','euforico','sonrisa','sonreir','sonriendo','risa','reir','riendo','carcajada',
+        'esperanza','esperanzador','esperanzado','optimismo','optimista','ilusion','ilusionado','sueno','suenos','sonar',
+        'amor','amar','amado','amada','amores','carino','carinoso','ternura','tierno','beso','besos','besar','abrazo',
+        'abrazar','abrazos','pasion','apasionado','enamorado','enamorada','enamorar','corazon','latido','alma',
+        'paz','pacifico','armonia','armonioso','calma','serenidad','sereno','tranquilidad','tranquilo','bienestar',
+        'libertad','libre','libres','justicia','justo','dignidad','digno','igualdad','fraternidad','hermandad','union',
+        'unidos','unidas','solidaridad','solidario','juntos','juntas','pueblo','patria','futuro','progreso','prosperidad',
+        'prospero','exito','exitoso','triunfo','triunfar','victoria','victorioso','logro','lograr','logros','conquista',
+        'orgullo','orgulloso','orgullosa','honor','honorable','gloria','glorioso','grandeza','brillante','brillar','luz',
+        'luminoso','aurora','amanecer','sol','primavera','florecer','flor','flores','jardin','cielo','estrella','estrellas',
+        'belleza','bello','bella','hermoso','hermosa','hermosura','lindo','linda','precioso','encanto','encantador',
+        'gratitud','gracias','agradecer','agradecido','bendicion','bendito','afortunado','fortuna','regalo','tesoro',
+        'celebrar','celebracion','fiesta','bailar','baile','cantar','canto','melodia','musica','dulce','dulzura','miel',
+        'confianza','confiar','fe','fiel','lealtad','amistad','amigo','amiga','amigos','compania','hogar','familia',
+        'valiente','valentia','coraje','fuerza','fuerte','fortaleza','energia','vitalidad','vivo','vida','renacer',
+        'crear','creacion','construir','crecer','crecimiento','avanzar','avance','mejora','mejorar','mejor','bueno','buena',
+        'excelente','genial','magnifico','esplendido','radiante','pleno','plenitud','satisfecho','satisfaccion','placer',
+        'disfrutar','divertido','diversion','jugar','juego','volar','alas','libremente','triunfante','ganar','ganamos',
+        'vencer','venceremos','oportunidad','oportunidades','bondad','noble','nobleza','esperanzas','victorias'
+      ],
+      tristeza: [
+        'triste','tristes','tristeza','pena','penas','dolor','doloroso','dolorosa','doler','duele','sufrir','sufrimiento',
+        'sufrido','llorar','llorando','llanto','lagrima','lagrimas','sollozo','sollozar','gemir','lamento','lamentar',
+        'melancolia','melancolico','nostalgia','nostalgico','anoranza','anorar','extranar','ausencia','ausente','vacio',
+        'vacia','soledad','solitario','solitaria','abandono','abandonado','abandonada','abandonar',
+        'perdida','perder','perdido','perdida','derrota','derrotado','fracaso','fracasar','caida','caer','caido','hundir',
+        'hundido','desamor','desengano','desilusion','desilusiones','decepcion','decepcionado','desesperanza','desesperado',
+        'desesperacion','desconsuelo','desconsolado','desolacion','desolado','desamparo','desamparado','desgracia',
+        'desdicha','desdichado','infeliz','miseria','miserable','pobreza','pobre','pobres','hambre','hambriento','necesidad',
+        'herida','heridas','herido','cicatriz','cicatrices','roto','rota','quebrado','quebrar','romper','desgarrar','desgarro',
+        'adios','despedida','partir','irse','marchitar','marchito','otono','invierno','gris','nublado','lluvia','niebla',
+        'sombra','sombras','oscuro','oscura','oscuridad','noche','silencio','silencioso','olvido','olvidar','olvidado',
+        'muerte','muerto','muerta','morir','muriendo','luto','duelo','funeral','tumba','ceniza','cenizas','polvo',
+        'cansado','cansancio','agotado','agotamiento','fatiga','debil','debilidad','fragil','fragilidad','impotencia',
+        'impotente','resignacion','resignado','pesar','pesadumbre','afliccion','afligido','congoja','angustia','angustiado',
+        'depresion','deprimido','abatido','abatimiento','amargo','amargura','tragedia','tragico','victima','victimas',
+        'nostalgias','suspiro','suspirar','desvelo','insomnio','frio','helado','ruina','ruinas','escombros','naufragio'
+      ],
+      ira: [
+        'ira','iracundo','rabia','rabioso','furia','furioso','furiosa','enojo','enojado','enojada','enojar','enfado',
+        'enfadado','colera','colerico','indignacion','indignado','indignada','indignar','odio','odiar','odioso','rencor',
+        'rencoroso','venganza','vengar','revancha','resentimiento','resentido','bronca','coraje','estallar','estallido',
+        'fuego','llamas','arder','ardiendo','quemar','infierno','tormenta','tempestad','trueno','relampago','violencia',
+        'violento','agresion','agresivo','ataque','atacar','atacan','golpe','golpear','pelea','pelear','lucha','luchar',
+        'combate','combatir','batalla','guerra','enemigo','enemigos','adversario','tirano','tirania','dictador','dictadura',
+        'opresion','opresor','oprimir','oprimidos','injusticia','injusto','injusta','abuso','abusos','abusar','explotacion',
+        'explotar','traicion','traidor','traicionar','mentira','mentiras','mentiroso','engano','enganar','estafa','robo',
+        'robar','ladron','saqueo','saquear','impunidad','culpa','culpable','culpables','condena','condenar','castigo',
+        'castigar','protesta','protestar','rebeldia','rebelde','rebelion','grito','gritar','gritando','clamar','exigir',
+        'exigimos','basta','harto','harta','hartazgo','insulto','insultar','humillacion','humillar','desprecio','despreciar',
+        'cruel','crueldad','brutal','brutalidad','salvaje','despiadado','hostil','hostilidad','conflicto','choque','ruptura',
+        'destruir','destruccion','destrozar','aplastar','rompieron','frenesi','exasperado','frustracion','frustrado',
+        'intolerable','inaceptable','imperdonable','ultrajado','ultraje','indignante','furor','belico','amenazar','reprimir'
+      ],
+      miedo: [
+        'miedo','miedos','temor','temores','temer','temiendo','temeroso','terror','terrorifico','pavor','panico','horror',
+        'horrible','espanto','espantoso','susto','asustado','asustada','asustar','alarma','alarmante','alerta','peligro',
+        'peligroso','peligrosa','riesgo','riesgos','riesgoso','amenaza','amenazas','amenazante','inseguridad','inseguro',
+        'incertidumbre','incierto','duda','dudas','dudar','ansiedad','ansioso','angustia','nervios','nervioso','inquietud',
+        'inquieto','preocupacion','preocupado','preocupante','desasosiego','sobresalto','temblor','temblar','temblando',
+        'escalofrio','palido','huir','huyendo','huida','escapar','escape','esconder','escondido','refugio','proteger',
+        'proteccion','defensa','defender','vulnerable','vulnerabilidad','indefenso','fragil','crisis','colapso','catastrofe',
+        'desastre','caos','caotico','abismo','precipicio','vertigo','oscuro','tinieblas','pesadilla','pesadillas','fantasma',
+        'monstruo','bestia','acecho','acechar','trampa','emboscada','vigilancia','persecucion','perseguido','carcel',
+        'prision','encierro','ahogo','ahogar','asfixia','asfixiante','paralisis','paralizado','helado','pavoroso','siniestro',
+        'macabro','sombrío','sombrio','incognita','desconocido','perdicion','peligrar','naufragar','derrumbe','desplome',
+        'recesion','inflacion','desempleo','quiebra','contagio','epidemia','guerra','bomba','armas','sangre','peligros'
+      ],
+      sorpresa: [
+        'sorpresa','sorprender','sorprendido','sorprendida','sorprendente','asombro','asombrado','asombroso','asombrar',
+        'maravilla','maravilloso','maravillado','admiracion','admirar','admirable','impresionante','impresionado','impacto',
+        'impactante','inesperado','inesperada','insolito','insolita','increible','inaudito','extraordinario','extraordinaria',
+        'prodigio','prodigioso','milagro','milagroso','magia','magico','magica','misterio','misterioso','enigma','enigmatico',
+        'revelacion','revelar','descubrir','descubrimiento','hallazgo','epifania','despertar','repente','repentino','subito',
+        'brusco','giro','vuelco','revolucion','revolucionario','inedito','innovacion','innovador','historico','historica',
+        'asombrosamente','fascinante','fascinacion','deslumbrante','deslumbrar','estupefacto','atonito','boquiabierto',
+        'perplejo','perplejidad','desconcierto','desconcertado','curiosidad','curioso','intrigante','intriga','raro',
+        'extranio','extrano','peculiar','singular','unico','unica','espectacular','fenomeno','fenomenal','brutalmente',
+        'novedad','transformacion','cambio','cambiar','renacimiento','explosivo','inesperadamente','asombrosas',
+        'relampago','destello','chispa','azar','destino','casualidad','coincidencia','paradoja','vertiginoso','vibrante'
+      ],
+      asco: [
+        'asco','asqueroso','asquerosa','repugnancia','repugnante','repulsion','repulsivo','nausea','nauseabundo','vomito',
+        'vomitar','arcada','repudio','repudiar','rechazo','rechazar','aversion','abominacion','abominable','detestable',
+        'despreciable','despreciar','desprecio','vil','vileza','ruin','ruindad','bajeza','miserable','indigno','indignidad',
+        'corrupcion','corrupto','corrupta','corruptos','soborno','coima','podrido','podrida','pudrir','putrefacto','basura',
+        'escoria','mugre','sucio','sucia','suciedad','inmundo','inmundicia','contaminacion','contaminado','toxico','toxica',
+        'veneno','venenoso','ponzona','plaga','parasito','parasitos','hipocresia','hipocrita','cinismo','cinico','falso',
+        'falsa','falsedad','farsante','farsa','mentira','engaño','engano','traicion','traicionero','egoismo','egoista',
+        'avaricia','avaro','codicia','codicioso','nepotismo','mafia','mafioso','obsceno','obscenidad','grotesco','degradante',
+        'degradacion','decadencia','decadente','verguenza','vergonzoso','bochorno','bochornoso','infamia','infame','patetico',
+        'mediocre','mediocridad','vulgar','vulgaridad','pestilente','hedor','fango','lodo','pantano','mancha','manchado',
+        'impuro','impureza','aberracion','aberrante','horrendo','monstruoso','repelente','insoportable','intragable','hastiado',
+        'hastio','tedio','hartazgo','desagrado','desagradable','amargo','rancio','chivo','chanchullo','turbio','oscuro'
+      ]
+    };
+
+    // High-intensity words (weight 1.5x for syuzhet scoring)
+    const HIGH_INTENSITY = new Set([
+      'euforia','triunfo','victoria','libertad','felicidad','pasion','amor','gloria','esperanza',
+      'desesperacion','tragedia','muerte','llanto','desolacion','abandono','soledad','sufrimiento',
+      'furia','odio','indignacion','violencia','guerra','tirania','venganza','injusticia','rabia',
+      'terror','panico','horror','catastrofe','amenaza','abismo','peligro','crisis','colapso',
+      'asombro','milagro','extraordinario','increible','revolucion','epifania','fascinante',
+      'repugnante','corrupcion','abominable','asqueroso','veneno','putrefacto','infamia','escoria'
+    ]);
+
+    // Build fast lookup dictionary + stem index
+    const LEXICON_MAP = new Map(); // normalized word -> [{emotion, weight}]
+    const STEM_MAP = new Map();    // stem (>=5 chars) -> {emotion, weight}
+
+    function normalizeText(str) {
+      return str
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function lightStem(word) {
+      if (word.length < 5) return word;
+      return word
+        .replace(/(amientos|imientos|amiento|imiento|aciones|iciones|acion|icion|idades|idad|mente|anzas|anza|ismos|ismo|istas|ista|ables|able|ibles|ible|osos|osas|oso|osa|ados|adas|ado|ada|idos|idas|ido|ida|ando|iendo|emos|imos|aron|ieron|aban|ian)$/i, '')
+        .replace(/(es|s)$/i, '');
+    }
+
+    (function buildLexicon() {
+      for (const emotion of EKMAN_ORDER) {
+        for (const raw of RAW_LEXICON[emotion]) {
+          const w = normalizeText(raw);
+          const weight = HIGH_INTENSITY.has(w) ? 1.5 : 1.0;
+          if (!LEXICON_MAP.has(w)) {
+            LEXICON_MAP.set(w, { emotion, weight });
+          }
+          const st = lightStem(w);
+          if (st.length >= 5 && !STEM_MAP.has(st)) {
+            STEM_MAP.set(st, { emotion, weight: weight * 0.9 });
+          }
+        }
+      }
+    })();
+
+    function lookupEmotion(normWord) {
+      if (LEXICON_MAP.has(normWord)) {
+        return LEXICON_MAP.get(normWord);
+      }
+      // Try plural / gender simple strip
+      if (normWord.endsWith('s') && LEXICON_MAP.has(normWord.slice(0, -1))) {
+        return LEXICON_MAP.get(normWord.slice(0, -1));
+      }
+      if (normWord.endsWith('es') && LEXICON_MAP.has(normWord.slice(0, -2))) {
+        return LEXICON_MAP.get(normWord.slice(0, -2));
+      }
+      const st = lightStem(normWord);
+      if (st.length >= 5 && STEM_MAP.has(st)) {
+        return STEM_MAP.get(st);
+      }
+      return null;
+    }
+
+    /* ============================================================================
+       4. CURATED SAMPLE TEXTS (POLITICAL SPEECH, SONG, POEM, OTHER/MARKETING)
+       ============================================================================ */
+    const SAMPLES = {
+      discurso: `Compatriotas, hoy nos reunimos en una plaza colmada de esperanza, pero también marcada por el dolor de años difíciles. Durante demasiado tiempo vimos cómo la corrupción, la hipocresía y la codicia mancharon instituciones que debían servir al pueblo. Sentimos profunda indignación y rabia cuando el abuso y la injusticia golpearon a las familias trabajadoras, y compartimos el miedo ante la crisis, el desempleo y la incertidumbre que amenazaban el futuro de nuestros hijos.
+
+Sin embargo, el temor no va a paralizarnos ni la tristeza definirá nuestro destino. ¡Basta de mentiras y de promesas vacías! Hoy nace una transformación histórica, un despertar sorprendente que demuestra la valentía de una ciudadanía unida. Con dignidad, justicia y transparencia vamos a reconstruir la confianza, proteger la educación y garantizar la paz en cada barrio.
+
+Miro sus rostros y descubro una fuerza extraordinaria: la alegría de volver a creer, el orgullo de nuestra patria y la certeza luminosa de que juntos venceremos. No será un camino sin obstáculos, pero con solidaridad, trabajo honesto y coraje conquistaremos la libertad y la prosperidad que merecemos. ¡Adelante hacia una nueva aurora de esperanza y victoria colectiva!`,
+
+      cancion: `Anoche volvió la lluvia a golpear mi ventana,
+y en el silencio frío regresó tu ausencia.
+Me duele la nostalgia, me quema el desamor,
+camino entre sombras buscando tu voz.
+Sentí miedo de perderte cuando el reloj se detuvo,
+pánico en el pecho al escuchar tu adiós,
+y una rabia silenciosa contra las mentiras
+que rompieron el encanto de nuestra historia.
+
+Qué asco me dan las falsas promesas,
+el veneno dulce de un engaño repetido.
+Pero de repente, en medio de la tormenta,
+un destello mágico iluminó mi corazón.
+Qué sorpresa descubrir que aún puedo volar,
+que las cicatrices no apagan mi música ni mi paz.
+
+Hoy bailo bajo el sol con alegría renovada,
+vuelvo a sonreír, vuelvo a cantar sin temor.
+La vida es una fiesta cuando el alma es libre,
+y aunque ayer lloré lágrimas de soledad,
+hoy celebro mi fuerza, mi luz y la ilusión de volver a amar.`,
+
+      poema: `En el abismo quieto de la noche helada,
+suspiran las cenizas de un otoño gris.
+La melancolía teje su niebla silenciosa
+donde habitan el olvido, la ausencia y el dolor.
+Tiembla el alma frágil ante el vértigo del tiempo,
+miedo de las sombras que acechan sin piedad,
+mientras la tempestad desata su furia volcánica
+y el relámpago quiebra el cielo con su grito feroz.
+
+Repudio el lodo inmundo de los días vacíos,
+la máscara falsa que pudre la verdad.
+Mas súbitamente brota un milagro insólito:
+una flor radiante desafía la oscuridad.
+¡Qué asombro luminoso despierta la aurora!
+Un prodigio sereno de belleza y armonía
+que transforma las lágrimas en dulce esperanza,
+y enciende en el pecho la alegría eterna de vivir.`,
+
+      otros: `Lanzar un proyecto innovador siempre comienza entre incertidumbre y vértigo. Al inicio domina el miedo al fracaso, la preocupación por los riesgos del mercado y la frustración cuando las pruebas fallan o cuando prácticas mediocres y tóxicas de la industria generan rechazo y hartazgo en los clientes.
+
+Pero observar con empatía el dolor real de las personas cambia todo. Cuando escuchamos sus problemas sin prejuicios, surge un hallazgo sorprendente: una idea extraordinaria y simple capaz de transformar su rutina diaria. El equipo pasó de la ansiedad y el agotamiento a un entusiasmo contagioso.
+
+Hoy celebramos el impacto positivo de crear con propósito, confianza y transparencia. Ver la sonrisa de satisfacción, la gratitud genuina y el bienestar de miles de usuarios confirma que la valentía y la creatividad siempre vencen al temor y construyen historias memorables.`
+    };
+
+    /* ============================================================================
+       5. STATE & DOM REFERENCES
+       ============================================================================ */
+    const MAX_WORDS = 5000;
+    let currentGenre = 'discurso';
+    let currentPalette = 'ekman';
+    let lastAnalysis = null;
+    let cloudHitboxes = [];
+
+    const elInput = document.getElementById('inputText');
+    const elWordCountLabel = document.getElementById('wordCountLabel');
+    const elCharCountLabel = document.getElementById('charCountLabel');
+    const elWordProgressFill = document.getElementById('wordProgressFill');
+    const elLimitWarning = document.getElementById('limitWarning');
+    const elResultsSection = document.getElementById('resultsSection');
+
+    function getPalette() {
+      return BREWER_PALETTES[currentPalette] || BREWER_PALETTES.ekman;
+    }
+
+    function countRawWords(text) {
+      const m = text.trim().match(/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ0-9]+/g);
+      return m ? m.length : 0;
+    }
+
+    function updateInputMeters() {
+      const text = elInput.value;
+      const words = countRawWords(text);
+      const chars = text.length;
+      const mins = Math.max(1, Math.ceil(words / 200));
+      const pct = Math.min(100, (words / MAX_WORDS) * 100);
+
+      elWordCountLabel.innerHTML = `<strong>${words.toLocaleString('es-ES')}</strong> / 5,000 palabras`;
+      elCharCountLabel.textContent = `${chars.toLocaleString('es-ES')} caracteres · ~${words === 0 ? 0 : mins} min lectura`;
+      elWordProgressFill.style.width = `${pct}%`;
+
+      if (words > MAX_WORDS) {
+        elWordProgressFill.style.background = '#dc2626';
+        elLimitWarning.classList.remove('hidden');
+      } else if (words > MAX_WORDS * 0.85) {
+        elWordProgressFill.style.background = '#d97706';
+        elLimitWarning.classList.add('hidden');
+      } else {
+        elWordProgressFill.style.background = '#2563eb';
+        elLimitWarning.classList.add('hidden');
+      }
+    }
+
+    /* ============================================================================
+       6. CORE TEXT-MINING & EMOTION ANALYSIS ENGINE (SIMULATING THE 6 R PACKAGES)
+       ============================================================================ */
+    function analyzeText(rawText, options) {
+      // Truncate cleanly at 5,000 words if needed
+      const tokenMatches = [...rawText.matchAll(/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+/g)];
+      const truncated = tokenMatches.length > MAX_WORDS;
+      let workingText = rawText;
+      if (truncated) {
+        const cutIndex = tokenMatches[MAX_WORDS - 1].index + tokenMatches[MAX_WORDS - 1][0].length;
+        workingText = rawText.slice(0, cutIndex);
+      }
+
+      // [tokenizers] Sentence segmentation & word tokenization
+      const sentences = workingText
+        .split(/(?<=[.!?\n])\s+/)
+        .map(s => s.trim())
+        .filter(s => s.length > 0);
+
+      const rawWordTokens = workingText.match(/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+/g) || [];
+      const totalWords = rawWordTokens.length;
+
+      // [tm] Cleaning, lowercase, stopwords filtering, Term Frequency
+      let stopwordsRemoved = 0;
+      const cleanFreq = new Map();       // normWord -> { display, count, emotion, weight, negatedCount }
+      const emotionWordMap = {};         // emotion -> Map(displayWord -> count)
+      const emotionCounts = {};          // emotion -> count
+      const emotionScores = {};          // emotion -> weighted score
+      for (const e of EKMAN_ORDER) {
+        emotionWordMap[e] = new Map();
+        emotionCounts[e] = 0;
+        emotionScores[e] = 0;
+      }
+
+      // Track emotional tokens in sequence for [syuzhet] narrative arc & annotated text
+      const sequenceSignals = []; // per token index: valence (-1.5 .. +1.5)
+      const tokenAnnotations = []; // { orig, norm, emotion, negated, weight }
+
+      let totalEmotionalTokens = 0;
+      let totalValence = 0;
+      let negationsApplied = 0;
+
+      for (let i = 0; i < rawWordTokens.length; i++) {
+        const orig = rawWordTokens[i];
+        const norm = normalizeText(orig);
+
+        const isStop = STOPWORDS_ES.has(norm) || norm.length <= 2;
+        if (options.filterStopwords && isStop) {
+          stopwordsRemoved++;
+        }
+
+        // [NLP] Check negation window (previous 1-2 words)
+        let negated = false;
+        if (options.detectNegation && i > 0) {
+          const prev1 = normalizeText(rawWordTokens[i - 1]);
+          const prev2 = i > 1 ? normalizeText(rawWordTokens[i - 2]) : '';
+          if (NEGATION_WORDS.has(prev1) || NEGATION_WORDS.has(prev2)) {
+            negated = true;
+          }
+        }
+
+        // [syuzhet] Lexicon lookup
+        let match = norm.length > 2 ? lookupEmotion(norm) : null;
+        let finalEmotion = null;
+        let weight = 0;
+
+        if (match) {
+          finalEmotion = negated ? (NEGATION_FLIP[match.emotion] || match.emotion) : match.emotion;
+          if (negated && finalEmotion !== match.emotion) negationsApplied++;
+          weight = match.weight;
+          emotionCounts[finalEmotion]++;
+          emotionScores[finalEmotion] += weight;
+          totalEmotionalTokens++;
+
+          const pol = EKMAN_META[finalEmotion].polarity;
+          const val = pol * weight;
+          totalValence += val;
+          sequenceSignals.push(val);
+
+          const eMap = emotionWordMap[finalEmotion];
+          const labelKey = orig.toLowerCase();
+          eMap.set(labelKey, (eMap.get(labelKey) || 0) + 1);
+        } else {
+          sequenceSignals.push(0);
+        }
+
+        tokenAnnotations.push({ orig, norm, emotion: finalEmotion, negated, weight });
+
+        // [tm] Term frequency table (keep meaningful non-stopwords OR emotional words)
+        if (!options.filterStopwords || !isStop || finalEmotion) {
+          if (!cleanFreq.has(norm)) {
+            cleanFreq.set(norm, {
+              norm,
+              display: orig.toLowerCase(),
+              count: 0,
+              emotion: finalEmotion,
+              weight: weight || 0
+            });
+          }
+          const entry = cleanFreq.get(norm);
+          entry.count++;
+          if (finalEmotion && !entry.emotion) {
+            entry.emotion = finalEmotion;
+            entry.weight = weight;
+          }
+        }
+      }
+
+      // Compute percentages
+      const emotionPct = {};
+      for (const e of EKMAN_ORDER) {
+        emotionPct[e] = totalEmotionalTokens > 0 ? (emotionCounts[e] / totalEmotionalTokens) * 100 : 0;
+      }
+
+      // Dominant & secondary emotion
+      const rankedEmotions = [...EKMAN_ORDER].sort((a, b) => emotionScores[b] - emotionScores[a]);
+      const dominantEmotion = totalEmotionalTokens > 0 ? rankedEmotions[0] : null;
+      const secondaryEmotion = (totalEmotionalTokens > 0 && emotionCounts[rankedEmotions[1]] > 0) ? rankedEmotions[1] : null;
+      const activeEmotionCount = EKMAN_ORDER.filter(e => emotionCounts[e] > 0).length;
+
+      // [syuzhet] Build Narrative Arc (segments smoothed like DCT transform)
+      const numBins = Math.min(16, Math.max(6, Math.ceil(totalWords / 25)));
+      const rawBins = [];
+      const binMeta = [];
+      const binSize = Math.max(1, sequenceSignals.length / numBins);
+      for (let b = 0; b < numBins; b++) {
+        const start = Math.floor(b * binSize);
+        const end = Math.min(sequenceSignals.length, Math.floor((b + 1) * binSize));
+        let sum = 0;
+        let emoInBin = 0;
+        const binWords = [];
+        for (let k = start; k < end; k++) {
+          sum += sequenceSignals[k];
+          if (sequenceSignals[k] !== 0) {
+            emoInBin++;
+            if (tokenAnnotations[k]) binWords.push(tokenAnnotations[k]);
+          }
+        }
+        const val = emoInBin > 0 ? sum / Math.sqrt(emoInBin) : 0;
+        rawBins.push(val);
+        binMeta.push({
+          idx: b,
+          wordStart: start + 1,
+          wordEnd: Math.max(start + 1, end),
+          rawVal: +val.toFixed(2),
+          emoCount: emoInBin,
+          words: binWords
+        });
+      }
+      // Gentle smoothing (3-point moving average)
+      const arcPoints = rawBins.map((v, idx) => {
+        const prev = idx > 0 ? rawBins[idx - 1] : v;
+        const next = idx < rawBins.length - 1 ? rawBins[idx + 1] : v;
+        return +(0.25 * prev + 0.5 * v + 0.25 * next).toFixed(2);
+      });
+
+      // Extensive Valence Metrics (Positiva vs Neutra/Activadora vs Negativa)
+      let posCount = 0, negCount = 0, neuCount = 0;
+      let posSum = 0, negSum = 0, neuSum = 0;
+      tokenAnnotations.forEach(t => {
+        if (!t.emotion) return;
+        const pol = EKMAN_META[t.emotion].polarity;
+        const w = t.weight || 1;
+        if (pol > 0.5) { posCount++; posSum += pol * w; }
+        else if (pol < 0) { negCount++; negSum += Math.abs(pol * w); }
+        else { neuCount++; neuSum += Math.abs(pol * w); }
+      });
+
+      const posPct = totalEmotionalTokens > 0 ? (posCount / totalEmotionalTokens) * 100 : 0;
+      const neuPct = totalEmotionalTokens > 0 ? (neuCount / totalEmotionalTokens) * 100 : 0;
+      const negPct = totalEmotionalTokens > 0 ? (negCount / totalEmotionalTokens) * 100 : 0;
+      const posNegRatio = negCount > 0 ? (posCount / negCount) : (posCount > 0 ? Infinity : 0);
+
+      // Volatility (mean absolute delta between consecutive arc points) & Zero Crossings
+      let deltaSum = 0;
+      let zeroCrossings = 0;
+      for (let i = 1; i < arcPoints.length; i++) {
+        deltaSum += Math.abs(arcPoints[i] - arcPoints[i - 1]);
+        if ((arcPoints[i - 1] > 0.05 && arcPoints[i] < -0.05) || (arcPoints[i - 1] < -0.05 && arcPoints[i] > 0.05)) {
+          zeroCrossings++;
+        }
+      }
+      const volatility = arcPoints.length > 1 ? +(deltaSum / (arcPoints.length - 1)).toFixed(2) : 0;
+
+      // Peak and Valley bin identification
+      let peakIdx = 0, valleyIdx = 0;
+      for (let i = 1; i < arcPoints.length; i++) {
+        if (arcPoints[i] > arcPoints[peakIdx]) peakIdx = i;
+        if (arcPoints[i] < arcPoints[valleyIdx]) valleyIdx = i;
+      }
+
+      // 4 Narrative Acts breakdown (Inicio, Desarrollo, Clímax/Nudo, Cierre)
+      const actNames = ['1. Inicio / Apertura', '2. Desarrollo', '3. Clímax / Nudo', '4. Cierre / Desenlace'];
+      const acts = [];
+      const actLen = Math.max(1, totalWords / 4);
+      for (let a = 0; a < 4; a++) {
+        const s = Math.floor(a * actLen);
+        const e = a === 3 ? totalWords : Math.floor((a + 1) * actLen);
+        let aVal = 0, aEmoCount = 0;
+        const aEmoTally = {};
+        const aWordFreq = new Map();
+        for (let k = s; k < e; k++) {
+          const sig = sequenceSignals[k] || 0;
+          aVal += sig;
+          const ann = tokenAnnotations[k];
+          if (ann && ann.emotion) {
+            aEmoCount++;
+            aEmoTally[ann.emotion] = (aEmoTally[ann.emotion] || 0) + 1;
+            const lw = ann.orig.toLowerCase();
+            aWordFreq.set(lw, (aWordFreq.get(lw) || 0) + 1);
+          }
+        }
+        const avgVal = aEmoCount > 0 ? +(aVal / aEmoCount).toFixed(2) : 0;
+        const topEmo = Object.entries(aEmoTally).sort((x, y) => y[1] - x[1])[0]?.[0] || null;
+        const topWords = [...aWordFreq.entries()].sort((x, y) => y[1] - x[1]).slice(0, 4).map(x => x[0]);
+        acts.push({
+          name: actNames[a],
+          wordStart: totalWords > 0 ? s + 1 : 0,
+          wordEnd: Math.max(s + 1, e),
+          avgVal,
+          cumVal: +aVal.toFixed(2),
+          emoCount: aEmoCount,
+          dominantEmotion: topEmo,
+          topWords
+        });
+      }
+
+      const valenceDetails = {
+        posCount, negCount, neuCount,
+        posSum: +posSum.toFixed(2),
+        negSum: +negSum.toFixed(2),
+        neuSum: +neuSum.toFixed(2),
+        totalValence: +totalValence.toFixed(2),
+        posPct, neuPct, negPct,
+        posNegRatio,
+        volatility,
+        zeroCrossings,
+        binMeta,
+        peakBin: { ...binMeta[peakIdx], arcVal: arcPoints[peakIdx] },
+        valleyBin: { ...binMeta[valleyIdx], arcVal: arcPoints[valleyIdx] },
+        acts
+      };
+
+      // Classification rows (emotional words sorted by freq)
+      const classifiedWords = [...cleanFreq.values()]
+        .filter(item => item.emotion !== null)
+        .sort((a, b) => b.count - a.count || a.display.localeCompare(b.display));
+
+      // All relevant words for word cloud
+      const topWordsAll = [...cleanFreq.values()]
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 75);
+
+      const uniqueVocab = cleanFreq.size;
+      const lexicalRichness = totalWords > 0 ? (uniqueVocab / totalWords) * 100 : 0;
+      const emotionalDensity = totalWords > 0 ? (totalEmotionalTokens / totalWords) * 100 : 0;
+      const netPolarity = totalEmotionalTokens > 0 ? (totalValence / totalEmotionalTokens) : 0;
+
+      return {
+        workingText,
+        truncated,
+        totalWords,
+        sentencesCount: sentences.length,
+        stopwordsRemoved,
+        uniqueVocab,
+        lexicalRichness,
+        totalEmotionalTokens,
+        emotionalDensity,
+        netPolarity,
+        negationsApplied,
+        emotionCounts,
+        emotionScores,
+        emotionPct,
+        emotionWordMap,
+        dominantEmotion,
+        secondaryEmotion,
+        activeEmotionCount,
+        rankedEmotions,
+        arcPoints,
+        valenceDetails,
+        classifiedWords,
+        topWordsAll,
+        tokenAnnotations
+      };
+    }
+
+    /* ============================================================================
+       7. RENDERERS (PIPELINE, KPIS, CHARTS, WORDCLOUD, EKMAN BOXES, TABLE, TEXT)
+       ============================================================================ */
+    function renderAll(data) {
+      elResultsSection.classList.remove('hidden');
+      renderPipeline(data);
+      renderKPIs(data);
+      renderBarChart(data);
+      renderRadarChart(data);
+      renderArcChart(data);
+      renderWordCloud(data);
+      renderEkmanBoxes(data);
+      renderClassificationTable(data);
+      renderAnnotatedText(data);
+    }
+
+    function renderPipeline(d) {
+      const strip = document.getElementById('pipelineStrip');
+      strip.innerHTML = `
+        <div class="pipe-step">
+          <div class="pipe-pkg"><span>1. tm</span><span>🧹</span></div>
+          <div class="pipe-val">${d.stopwordsRemoved.toLocaleString('es-ES')}</div>
+          <div class="pipe-desc">Stopwords filtradas del corpus</div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-pkg"><span>2. tokenizers</span><span>✂️</span></div>
+          <div class="pipe-val">${d.totalWords.toLocaleString('es-ES')}</div>
+          <div class="pipe-desc">Tokens en ${d.sentencesCount} oraciones</div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-pkg"><span>3. NLP</span><span>🧠</span></div>
+          <div class="pipe-val">${d.uniqueVocab.toLocaleString('es-ES')}</div>
+          <div class="pipe-desc">Vocabulario único (${d.negationsApplied} negaciones)</div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-pkg"><span>4. syuzhet</span><span>🎭</span></div>
+          <div class="pipe-val">${d.totalEmotionalTokens.toLocaleString('es-ES')}</div>
+          <div class="pipe-desc">Señales emocionales extraídas</div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-pkg"><span>5. RColorBrewer</span><span>🎨</span></div>
+          <div class="pipe-val">${currentPalette}</div>
+          <div class="pipe-desc">Paleta cromática activa</div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-pkg"><span>6. wordcloud</span><span>☁️</span></div>
+          <div class="pipe-val">${d.topWordsAll.length}</div>
+          <div class="pipe-desc">Términos mapeados en nube</div>
+        </div>
+      `;
+    }
+
+    function renderKPIs(d) {
+      const pal = getPalette();
+      const dom = d.dominantEmotion;
+      const domMeta = dom ? EKMAN_META[dom] : null;
+      const domColor = dom ? pal[dom] : '#64748b';
+
+      let polText = 'Equilibrada';
+      let polColor = '#0284c7';
+      if (d.netPolarity > 0.15) { polText = 'Positiva'; polColor = '#16a34a'; }
+      else if (d.netPolarity < -0.15) { polText = 'Negativa'; polColor = '#dc2626'; }
+
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi-card" style="border-top-color:${domColor}">
+          <div class="kpi-label">Emoción Dominante (Ekman)</div>
+          <div class="kpi-value">${domMeta ? `${domMeta.emoji} ${domMeta.label}` : 'Sin señal'}</div>
+          <div class="kpi-sub">${dom ? `${d.emotionPct[dom].toFixed(1)}% de la carga emocional (${d.emotionCounts[dom]} apariciones)` : 'No se hallaron palabras emocionales'}</div>
+        </div>
+        <div class="kpi-card" style="border-top-color:${polColor}">
+          <div class="kpi-label">Polaridad Neta (syuzhet)</div>
+          <div class="kpi-value" style="color:${polColor}">${polText}</div>
+          <div class="kpi-sub">Índice de valencia: ${d.netPolarity >= 0 ? '+' : ''}${d.netPolarity.toFixed(2)} (escala -1.5 a +1.5)</div>
+        </div>
+        <div class="kpi-card" style="border-top-color:#7c3aed">
+          <div class="kpi-label">Densidad Emocional</div>
+          <div class="kpi-value">${d.emotionalDensity.toFixed(1)}%</div>
+          <div class="kpi-sub">${d.totalEmotionalTokens} de ${d.totalWords} palabras activan emoción</div>
+        </div>
+        <div class="kpi-card" style="border-top-color:#06b6d4">
+          <div class="kpi-label">Complejidad Emocional</div>
+          <div class="kpi-value">${d.activeEmotionCount} / 6</div>
+          <div class="kpi-sub">Emociones de Paul Ekman presentes · Riqueza léxica ${d.lexicalRichness.toFixed(0)}%</div>
+        </div>
+      `;
+    }
+
+    /* --- SVG BAR CHART --- */
+    function renderBarChart(d) {
+      const box = document.getElementById('barChartBox');
+      const pal = getPalette();
+      const maxCount = Math.max(1, ...EKMAN_ORDER.map(e => d.emotionCounts[e]));
+      const W = 580, H = 275;
+      const padL = 112, padR = 76, padT = 18, padB = 26;
+      const plotW = W - padL - padR;
+      const rowH = (H - padT - padB) / EKMAN_ORDER.length;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" aria-label="Gráfico de barras emociones de Paul Ekman">`;
+      // Subtle vertical grid lines
+      for (let g = 0; g <= 4; g++) {
+        const gx = padL + (plotW * g) / 4;
+        svg += `<line x1="${gx}" y1="${padT}" x2="${gx}" y2="${H - padB}" stroke="#e2e8f0" stroke-dasharray="3,3" />`;
+      }
+
+      EKMAN_ORDER.forEach((e, i) => {
+        const meta = EKMAN_META[e];
+        const count = d.emotionCounts[e];
+        const pct = d.emotionPct[e];
+        const barW = Math.max(count > 0 ? 6 : 0, (count / maxCount) * plotW);
+        const y = padT + i * rowH + 6;
+        const bh = rowH - 14;
+
+        svg += `
+          <g>
+            <text x="${padL - 10}" y="${y + bh / 2 + 4}" text-anchor="end" font-size="12.5" font-weight="700" fill="#1e293b">
+              ${meta.emoji} ${meta.label}
+            </text>
+            <rect x="${padL}" y="${y}" width="${plotW}" height="${bh}" rx="6" fill="#f1f5f9" />
+            <rect x="${padL}" y="${y}" width="${barW}" height="${bh}" rx="6" fill="${pal[e]}">
+              <title>${meta.label}: ${count} palabras (${pct.toFixed(1)}%)</title>
+            </rect>
+            <text x="${padL + barW + 8}" y="${y + bh / 2 + 4}" font-size="11.5" font-weight="700" fill="#334155">
+              ${count} (${pct.toFixed(1)}%)
+            </text>
+          </g>
+        `;
+      });
+      svg += `</svg>`;
+      box.innerHTML = svg;
+
+      // Dynamic small interpretation
+      const interp = document.getElementById('barInterp');
+      if (!d.dominantEmotion) {
+        interp.innerHTML = `<span class="interp-label">Interpretación</span><br/>El texto presenta un tono eminentemente descriptivo o técnico, sin palabras emocionales fuertes en el léxico de Ekman.`;
+      } else {
+        const dom = EKMAN_META[d.dominantEmotion];
+        const sec = d.secondaryEmotion ? EKMAN_META[d.secondaryEmotion] : null;
+        interp.innerHTML = `
+          <span class="interp-label">Interpretación del gráfico</span><br/>
+          Predomina <strong>${dom.label} (${d.emotionPct[d.dominantEmotion].toFixed(1)}%)</strong>${sec ? `, secundada por <strong>${sec.label} (${d.emotionPct[d.secondaryEmotion].toFixed(1)}%)</strong>` : ''}.
+          ${dom.genreNote[currentGenre]}
+        `;
+      }
+    }
+
+    /* --- SVG RADAR CHART (PAUL EKMAN HEXAGON) --- */
+    function renderRadarChart(d) {
+      const box = document.getElementById('radarChartBox');
+      const pal = getPalette();
+      const W = 360, H = 290, cx = 180, cy = 148, R = 96;
+      const maxVal = Math.max(1, ...EKMAN_ORDER.map(e => d.emotionPct[e]));
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" aria-label="Gráfico radar de emociones de Paul Ekman">`;
+
+      // Concentric hexagon rings
+      [0.25, 0.5, 0.75, 1].forEach(level => {
+        const pts = EKMAN_ORDER.map((_, idx) => {
+          const angle = (Math.PI * 2 * idx) / 6 - Math.PI / 2;
+          return `${(cx + Math.cos(angle) * R * level).toFixed(1)},${(cy + Math.sin(angle) * R * level).toFixed(1)}`;
+        }).join(' ');
+        svg += `<polygon points="${pts}" fill="none" stroke="#e2e8f0" stroke-width="1" />`;
+      });
+
+      // Axes & labels
+      EKMAN_ORDER.forEach((e, idx) => {
+        const angle = (Math.PI * 2 * idx) / 6 - Math.PI / 2;
+        const x2 = cx + Math.cos(angle) * R;
+        const y2 = cy + Math.sin(angle) * R;
+        const lx = cx + Math.cos(angle) * (R + 25);
+        const ly = cy + Math.sin(angle) * (R + 20);
+        const anchor = Math.abs(Math.cos(angle)) < 0.2 ? 'middle' : (Math.cos(angle) > 0 ? 'start' : 'end');
+        svg += `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#cbd5e1" stroke-width="1" />`;
+        svg += `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="${anchor}" font-size="11.5" font-weight="700" fill="#1e293b">${EKMAN_META[e].label}</text>`;
+      });
+
+      // Data polygon
+      const dataPts = EKMAN_ORDER.map((e, idx) => {
+        const angle = (Math.PI * 2 * idx) / 6 - Math.PI / 2;
+        const ratio = d.totalEmotionalTokens > 0 ? (d.emotionPct[e] / maxVal) : 0;
+        const r = Math.max(4, ratio * R);
+        return [cx + Math.cos(angle) * r, cy + Math.sin(angle) * r, e];
+      });
+
+      const polyStr = dataPts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+      const domColor = d.dominantEmotion ? pal[d.dominantEmotion] : '#2563eb';
+      svg += `<polygon points="${polyStr}" fill="${domColor}" fill-opacity="0.22" stroke="${domColor}" stroke-width="2.5" />`;
+
+      dataPts.forEach(([px, py, e]) => {
+        svg += `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.8" fill="${pal[e]}" stroke="#fff" stroke-width="1.5">
+          <title>${EKMAN_META[e].label}: ${d.emotionPct[e].toFixed(1)}%</title>
+        </circle>`;
+      });
+
+      svg += `</svg>`;
+      box.innerHTML = svg;
+
+      // Dynamic interpretation
+      const interp = document.getElementById('radarInterp');
+      if (d.activeEmotionCount >= 5) {
+        interp.innerHTML = `<span class="interp-label">Interpretación del perfil</span><br/><strong>Huella emocional compleja y polifónica (${d.activeEmotionCount}/6):</strong> el texto combina múltiples resortes emocionales para sostener el interés psicológico de la audiencia.`;
+      } else if (d.activeEmotionCount >= 3) {
+        interp.innerHTML = `<span class="interp-label">Interpretación del perfil</span><br/><strong>Perfil focalizado con contraste (${d.activeEmotionCount}/6):</strong> equilibra una emoción central con matices secundarios que aportan dinamismo retórico.`;
+      } else if (d.activeEmotionCount > 0) {
+        interp.innerHTML = `<span class="interp-label">Interpretación del perfil</span><br/><strong>Perfil altamente concentrado (${d.activeEmotionCount}/6):</strong> el mensaje apuesta por una emoción clara y directa sin dispersar la atención del lector.`;
+      } else {
+        interp.innerHTML = `<span class="interp-label">Interpretación del perfil</span><br/>No se registraron suficientes señales emocionales para proyectar un polígono de contraste.`;
+      }
+    }
+
+    /* --- SVG NARRATIVE ARC CHART (SYUZHET) --- */
+    function renderArcChart(d) {
+      const box = document.getElementById('arcChartBox');
+      const pts = d.arcPoints;
+      const W = 920, H = 230;
+      const padL = 56, padR = 104, padT = 24, padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const midY = padT + plotH / 2;
+
+      const maxAbs = Math.max(1, ...pts.map(v => Math.abs(v)));
+      const coords = pts.map((v, idx) => {
+        const x = padL + (idx / Math.max(1, pts.length - 1)) * plotW;
+        const y = midY - (v / maxAbs) * (plotH * 0.44);
+        return { x, y, v, idx };
+      });
+
+      // Smooth cubic bezier path
+      let lineD = `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
+      for (let i = 0; i < coords.length - 1; i++) {
+        const c1 = coords[i], c2 = coords[i + 1];
+        const mx = ((c1.x + c2.x) / 2).toFixed(1);
+        lineD += ` C ${mx} ${c1.y.toFixed(1)}, ${mx} ${c2.y.toFixed(1)}, ${c2.x.toFixed(1)} ${c2.y.toFixed(1)}`;
+      }
+      const areaD = `${lineD} L ${coords[coords.length - 1].x.toFixed(1)} ${midY} L ${coords[0].x.toFixed(1)} ${midY} Z`;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" aria-label="Arco emocional narrativo syuzhet">
+        <defs>
+          <linearGradient id="arcGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#16a34a" stop-opacity="0.32" />
+            <stop offset="50%" stop-color="#94a3b8" stop-opacity="0.06" />
+            <stop offset="100%" stop-color="#dc2626" stop-opacity="0.30" />
+          </linearGradient>
+        </defs>
+        <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="#e2e8f0" stroke-dasharray="3,3" />
+        <line x1="${padL}" y1="${midY}" x2="${W - padR}" y2="${midY}" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="5,4" />
+        <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#e2e8f0" stroke-dasharray="3,3" />
+
+        <text x="${padL - 8}" y="${padT + 4}" text-anchor="end" font-size="10.5" font-weight="700" fill="#16a34a">+ Positivo</text>
+        <text x="${padL - 8}" y="${midY + 4}" text-anchor="end" font-size="10.5" fill="#64748b">Neutro</text>
+        <text x="${W - padR + 8}" y="${midY + 4}" text-anchor="start" font-size="11" font-weight="700" fill="#334155">${d.totalWords.toLocaleString('es-ES')} palabras</text>
+        <text x="${padL - 8}" y="${H - padB + 4}" text-anchor="end" font-size="10.5" font-weight="700" fill="#dc2626">- Negativo</text>
+
+        <path d="${areaD}" fill="url(#arcGrad)" />
+        <path d="${lineD}" fill="none" stroke="#1d4ed8" stroke-width="3" stroke-linecap="round" />
+      `;
+
+      coords.forEach(c => {
+        const dotColor = c.v > 0.05 ? '#16a34a' : (c.v < -0.05 ? '#dc2626' : '#64748b');
+        const bm = d.valenceDetails.binMeta[c.idx];
+        const wRange = bm ? `Palabras ${bm.wordStart}–${bm.wordEnd}` : `Tramo ${c.idx + 1}`;
+        svg += `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="${dotColor}" stroke="#fff" stroke-width="1.6">
+          <title>${wRange} (Tramo ${c.idx + 1}/${pts.length}): valencia ${c.v >= 0 ? '+' : ''}${c.v}</title>
+        </circle>`;
+      });
+
+      // X-axis stage labels
+      const stages = ['Inicio', 'Desarrollo', 'Clímax / Nudo', 'Cierre'];
+      stages.forEach((st, i) => {
+        const sx = padL + (i / 3) * plotW;
+        svg += `<text x="${sx.toFixed(1)}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : i === 3 ? 'end' : 'middle'}" font-size="11" font-weight="600" fill="#475569">${st}</text>`;
+      });
+
+      svg += `</svg>`;
+      box.innerHTML = svg;
+
+      // === EXTENSIVE VALENCE ANALYSIS PANEL ===
+      const vd = d.valenceDetails;
+      const pal = getPalette();
+      const deepPanel = document.getElementById('valenceDeepPanel');
+
+      const ratioStr = vd.posNegRatio === Infinity
+        ? '∞ (100% positiva)'
+        : (vd.posNegRatio === 0 && vd.negCount === 0 ? 'Sin carga' : `${vd.posNegRatio.toFixed(2)} : 1`);
+
+      let volLabel = 'Baja (tono constante)';
+      if (vd.volatility >= 0.75) volLabel = 'Alta (fuertes giros dramáticos)';
+      else if (vd.volatility >= 0.35) volLabel = 'Moderada (contraste equilibrado)';
+
+      const getActRole = (idx, avg) => {
+        if (idx === 0) return avg > 0.15 ? 'Apertura luminosa que busca empatía y confianza inmediata.' : (avg < -0.15 ? 'Apertura de tensión o diagnóstico crítico que captura alerta.' : 'Introducción equilibrada o expositiva.');
+        if (idx === 1) return avg > 0.15 ? 'Expansión optimista que consolida argumentos favorables.' : (avg < -0.15 ? 'Profundización del conflicto, dolor o denuncia.' : 'Transición argumental con balance emocional.');
+        if (idx === 2) return avg > 0.15 ? 'Punto de quiebre constructivo o revelación esperanzadora.' : (avg < -0.15 ? 'Nudo de máxima fricción emocional o desafío.' : 'Pivote narrativo entre tensión y resolución.');
+        return avg > 0.15 ? 'Cierre ascendente e inspirador (efecto de recencia positivo).' : (avg < -0.15 ? 'Desenlace grave, melancólico o de advertencia firme.' : 'Cierre reflexivo y sereno.');
+      };
+
+      const actsHtml = vd.acts.map((act, idx) => {
+        const polBadge = act.avgVal > 0.12
+          ? '<span class="badge-pol pol-pos">Positiva</span>'
+          : (act.avgVal < -0.12 ? '<span class="badge-pol pol-neg">Negativa</span>' : '<span class="badge-pol pol-neu">Neutra</span>');
+        const topColor = act.avgVal > 0.12 ? '#16a34a' : (act.avgVal < -0.12 ? '#dc2626' : '#0284c7');
+        const domHtml = act.dominantEmotion
+          ? `<span style="font-weight:700;color:${pal[act.dominantEmotion]}">${EKMAN_META[act.dominantEmotion].emoji} ${EKMAN_META[act.dominantEmotion].label}</span>`
+          : '<span style="color:#94a3b8">Sin predominio</span>';
+        const chips = act.topWords.length > 0
+          ? act.topWords.map(w => `<span class="act-chip">${w}</span>`).join('')
+          : '<span class="act-chip">Sin detonantes</span>';
+
+        return `
+          <div class="act-card" style="border-top-color:${topColor}">
+            <div class="act-head">
+              <span class="act-name">${act.name}</span>
+              ${polBadge}
+            </div>
+            <div class="act-range">Palabras ${act.wordStart.toLocaleString('es-ES')} – ${act.wordEnd.toLocaleString('es-ES')} · ${act.emoCount} señales</div>
+            <div class="act-score-row">
+              <span>Valencia: <strong>${act.avgVal >= 0 ? '+' : ''}${act.avgVal.toFixed(2)}</strong></span>
+              ${domHtml}
+            </div>
+            <div class="act-words">${chips}</div>
+            <div class="act-desc">${getActRole(idx, act.avgVal)}</div>
+          </div>
+        `;
+      }).join('');
+
+      const peakWords = [...new Set(vd.peakBin.words.filter(w => EKMAN_META[w.emotion].polarity > 0).map(w => w.orig.toLowerCase()))].slice(0, 5);
+      const valleyWords = [...new Set(vd.valleyBin.words.filter(w => EKMAN_META[w.emotion].polarity < 0).map(w => w.orig.toLowerCase()))].slice(0, 5);
+
+      deepPanel.innerHTML = `
+        <div class="valence-bar-card">
+          <div class="valence-section-title">⚖️ Análisis Extenso de Valencias Emocionales (Positiva · Neutra/Activadora · Negativa)</div>
+          <div class="valence-stacked-bar" title="Distribución de valencias emocionales">
+            <div class="vseg-pos" style="width:${vd.posPct.toFixed(1)}%"></div>
+            <div class="vseg-neu" style="width:${vd.neuPct.toFixed(1)}%"></div>
+            <div class="vseg-neg" style="width:${vd.negPct.toFixed(1)}%"></div>
+          </div>
+          <div class="valence-metrics-row">
+            <div class="vmetric">
+              <div class="vmetric-label" style="color:#16a34a">● Valencia Positiva</div>
+              <div class="vmetric-val">${vd.posPct.toFixed(1)}%</div>
+              <div class="vmetric-sub">${vd.posCount} palabras · peso +${vd.posSum.toFixed(1)}</div>
+            </div>
+            <div class="vmetric">
+              <div class="vmetric-label" style="color:#0891b2">● Neutra / Activadora</div>
+              <div class="vmetric-val">${vd.neuPct.toFixed(1)}%</div>
+              <div class="vmetric-sub">${vd.neuCount} palabras (Sorpresa) · peso ${vd.neuSum.toFixed(1)}</div>
+            </div>
+            <div class="vmetric">
+              <div class="vmetric-label" style="color:#dc2626">● Valencia Negativa</div>
+              <div class="vmetric-val">${vd.negPct.toFixed(1)}%</div>
+              <div class="vmetric-sub">${vd.negCount} palabras · peso -${vd.negSum.toFixed(1)}</div>
+            </div>
+            <div class="vmetric">
+              <div class="vmetric-label">Ratio Positivo / Negativo</div>
+              <div class="vmetric-val">${ratioStr}</div>
+              <div class="vmetric-sub">Suma neta syuzhet: ${vd.totalValence >= 0 ? '+' : ''}${vd.totalValence.toFixed(2)}</div>
+            </div>
+            <div class="vmetric">
+              <div class="vmetric-label">Volatilidad Emocional</div>
+              <div class="vmetric-val">${vd.volatility.toFixed(2)}</div>
+              <div class="vmetric-sub">${volLabel} · ${vd.zeroCrossings} cruce(s) por neutro</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="valence-section-title">🧭 Evolución de Valencias por Fases (4 Actos del Texto)</div>
+          <div class="acts-grid">${actsHtml}</div>
+        </div>
+
+        <div class="critical-grid">
+          <div class="critical-card" style="border-left:4px solid #16a34a;">
+            <strong>🔺 Pico de Máxima Valencia Positiva (${vd.peakBin.arcVal >= 0 ? '+' : ''}${vd.peakBin.arcVal})</strong><br/>
+            Ubicado entre las <strong>palabras ${vd.peakBin.wordStart} y ${vd.peakBin.wordEnd}</strong> (tramo ${vd.peakBin.idx + 1} de ${pts.length}).
+            ${peakWords.length > 0 ? `Impulsado por términos como <em>${peakWords.join(', ')}</em>.` : 'Corresponde al momento de menor fricción negativa o mayor alivio del texto.'}
+          </div>
+          <div class="critical-card" style="border-left:4px solid #dc2626;">
+            <strong>🔻 Valle de Máxima Tensión Negativa (${vd.valleyBin.arcVal >= 0 ? '+' : ''}${vd.valleyBin.arcVal})</strong><br/>
+            Ubicado entre las <strong>palabras ${vd.valleyBin.wordStart} y ${vd.valleyBin.wordEnd}</strong> (tramo ${vd.valleyBin.idx + 1} de ${pts.length}).
+            ${valleyWords.length > 0 ? `Detonado por términos como <em>${valleyWords.join(', ')}</em>.` : 'No se registra un valle negativo marcado en el recorrido.'}
+          </div>
+          <div class="critical-card" style="border-left:4px solid #2563eb;">
+            <strong>🔄 Giros de Polaridad (Cruces por la línea Neutra: ${vd.zeroCrossings})</strong><br/>
+            ${vd.zeroCrossings === 0
+              ? 'El texto se mantiene consistentemente dentro de una misma zona emocional sin cruzar al polo opuesto.'
+              : vd.zeroCrossings === 1
+                ? 'Presenta un gran giro narrativo central: transita de un clima emocional inicial hacia su polo opuesto.'
+                : `Registra ${vd.zeroCrossings} cambios de signo entre valencia positiva y negativa, creando un ritmo contrastante que reactiva la atención.`}
+          </div>
+        </div>
+      `;
+
+      // Extensive Strategic & Archetype Interpretation
+      const startAvg = (pts[0] + pts[1]) / 2;
+      const midAvg = pts[Math.floor(pts.length / 2)];
+      const endAvg = (pts[pts.length - 1] + pts[pts.length - 2]) / 2;
+      const maxVal = Math.max(...pts);
+      const minVal = Math.min(...pts);
+
+      let archetype = 'Estabilidad Emocional (Línea Constante)';
+      let archetypeDesc = 'mantiene un tono uniforme sin sobresaltos bruscos, priorizando coherencia y control.';
+      if (startAvg < -0.15 && endAvg > 0.25) {
+        archetype = 'Arco de Redención / Esperanza ("Del conflicto a la luz")';
+        archetypeDesc = 'comienza exponiendo tensión, crisis o dolor y resuelve elevando la valencia hacia un cierre inspirador.';
+      } else if (startAvg > 0.2 && endAvg < -0.2) {
+        archetype = 'Arco Trágico / Descendente';
+        archetypeDesc = 'parte de una promesa o estado favorable y desciende progresivamente hacia la alerta, la pérdida o la denuncia.';
+      } else if (midAvg > startAvg + 0.35 && midAvg > endAvg + 0.35) {
+        archetype = 'Arco de Ícaro (Ascenso y Caída)';
+        archetypeDesc = 'alcanza un clímax luminoso en el centro del texto antes de descender hacia un cierre más sobrio o tenso.';
+      } else if (midAvg < startAvg - 0.35 && midAvg < endAvg - 0.35) {
+        archetype = 'Arco del Héroe ("Hombre en el Hoyo")';
+        archetypeDesc = 'atraviesa un valle profundo en el nudo central y logra remontar con fuerza hacia el desenlace.';
+      } else if (vd.zeroCrossings >= 2) {
+        archetype = 'Arco Oscilante / Montaña Rusa Emocional';
+        archetypeDesc = 'alterna deliberadamente momentos de tensión y alivio para mantener enganchada la dopamina atencional.';
+      } else if (endAvg - startAvg > 0.25) {
+        archetype = 'Arco Ascendente Progresivo';
+        archetypeDesc = 'construye energía positiva de forma gradual hasta coronar en el cierre.';
+      }
+
+      const genreValenceTip = {
+        discurso: vd.negPct > 45 && endAvg > 0
+          ? 'En comunicación política, combinar diagnóstico crítico (valencia negativa inicial) con una visión esperanzadora final es una de las estructuras persuasivas más efectivas: moviliza sin paralizar.'
+          : (vd.posPct >= vd.negPct
+            ? 'En clave política, el predominio de valencia positiva proyecta liderazgo propositivo, cohesión y confianza institucional.'
+            : 'El alto peso de valencia negativa refuerza un discurso de denuncia, urgencia o contraste frente al statu quo; conviene balancearlo con propuestas concretas.'),
+        cancion: vd.zeroCrossings >= 1
+          ? 'En composición musical, el contraste entre valencias negativas (versos íntimos o dolorosos) y positivas (estribillo liberador) potencia la catarsis y la recordación.'
+          : 'La unidad de valencia refuerza una atmósfera sonora coherente que sumerge al oyente en un único estado de ánimo.',
+        poema: 'En poesía, la oscilación de valencias y el peso de las emociones activadoras crean relieve simbólico y resonancia estética más allá del sentido literal.',
+        otros: 'En narrativa y comunicación estratégica, equilibrar la tensión del problema (valencia negativa) con el alivio de la solución (valencia positiva) maximiza la persuasión y la memoria.'
+      }[currentGenre];
+
+      document.getElementById('arcInterp').innerHTML = `
+        <span class="interp-label">Lectura Estratégica Extensa del Comportamiento de Valencias (syuzhet)</span>
+        <ul class="interp-deep-list">
+          <li><strong>Arquetipo narrativo detectado:</strong> <strong>${archetype}</strong> — el texto de <strong>${d.totalWords.toLocaleString('es-ES')} palabras</strong> ${archetypeDesc}</li>
+          <li><strong>Efecto de Primacía vs. Recencia:</strong> abre con una valencia media de <strong>${startAvg >= 0 ? '+' : ''}${startAvg.toFixed(2)}</strong> (primera impresión) y cierra en <strong>${endAvg >= 0 ? '+' : ''}${endAvg.toFixed(2)}</strong> (huella final), abarcando una amplitud total de <strong>${(maxVal - minVal).toFixed(2)} puntos</strong> (pico ${maxVal >= 0 ? '+' : ''}${maxVal.toFixed(2)} / valle ${minVal.toFixed(2)}).</li>
+          <li><strong>Balance carga positiva vs. negativa:</strong> concentra <strong>${vd.posPct.toFixed(1)}%</strong> de señales positivas, <strong>${vd.negPct.toFixed(1)}%</strong> negativas y <strong>${vd.neuPct.toFixed(1)}%</strong> activadoras (Sorpresa), con un ratio de <strong>${ratioStr}</strong> y volatilidad <strong>${vd.volatility.toFixed(2)}</strong>.</li>
+          <li><strong>Aplicación al género seleccionado:</strong> ${genreValenceTip}</li>
+        </ul>
+      `;
+    }
+
+    /* --- INTERACTIVE WORD CLOUD (CANVAS: wordcloud + RColorBrewer) --- */
+    function renderWordCloud(d) {
+      const canvas = document.getElementById('wordCloudCanvas');
+      const mode = document.getElementById('wcModeSelect').value;
+      const pal = getPalette();
+
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const W = Math.max(320, Math.floor(rect.width));
+      const H = Math.max(360, Math.floor(rect.height));
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      const sourceList = (mode === 'emotional'
+        ? d.classifiedWords
+        : d.topWordsAll
+      ).slice(0, 60);
+
+      cloudHitboxes = [];
+
+      if (sourceList.length === 0) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 15px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('No hay suficientes palabras para construir la nube con el filtro actual.', W / 2, H / 2);
+        document.getElementById('wcInterp').innerHTML = `<span class="interp-label">Interpretación de la nube</span><br/>No se encontraron términos con el modo seleccionado.`;
+        return;
+      }
+
+      const maxFreq = sourceList[0].count;
+      const minFreq = sourceList[sourceList.length - 1].count;
+      const placed = [];
+
+      function overlaps(box) {
+        for (const b of placed) {
+          if (!(box.x + box.w + 5 < b.x || box.x > b.x + b.w + 5 || box.y + box.h + 4 < b.y || box.y > b.y + b.h + 4)) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      const neutralPalette = ['#334155', '#475569', '#64748b', '#0f172a'];
+
+      sourceList.forEach((item, idx) => {
+        const normScale = maxFreq === minFreq ? 1 : (item.count - minFreq) / (maxFreq - minFreq);
+        const fontSize = Math.round(14 + Math.pow(normScale, 0.78) * 38);
+        const weight = fontSize > 28 ? 800 : (fontSize > 20 ? 700 : 600);
+        ctx.font = `${weight} ${fontSize}px Inter, -apple-system, sans-serif`;
+        const textWidth = ctx.measureText(item.display).width;
+        const textHeight = fontSize * 1.05;
+
+        const color = item.emotion ? pal[item.emotion] : neutralPalette[idx % neutralPalette.length];
+
+        // Archimedean spiral placement from center
+        let found = false;
+        let px = W / 2, py = H / 2;
+        for (let step = 0; step < 520; step++) {
+          const angle = step * 0.28;
+          const radius = 3.2 * angle;
+          const cx = W / 2 + Math.cos(angle) * radius * 1.45 - textWidth / 2;
+          const cy = H / 2 + Math.sin(angle) * radius * 0.85 - textHeight / 2;
+
+          if (cx < 12 || cy < 12 || cx + textWidth > W - 12 || cy + textHeight > H - 12) continue;
+          const candidate = { x: cx, y: cy, w: textWidth, h: textHeight };
+          if (!overlaps(candidate)) {
+            placed.push(candidate);
+            px = cx;
+            py = cy;
+            found = true;
+            break;
+          }
+        }
+
+        if (found) {
+          ctx.fillStyle = color;
+          ctx.textBaseline = 'top';
+          ctx.fillText(item.display, px, py);
+          cloudHitboxes.push({
+            x: px, y: py, w: textWidth, h: textHeight,
+            item, color
+          });
+        }
+      });
+
+      // Dynamic small interpretation for Word Cloud
+      const top5 = sourceList.slice(0, 5).map(w => `<strong>"${w.display}"</strong> (${w.count})`).join(', ');
+      const emoCountInTop = sourceList.slice(0, 10).filter(w => w.emotion).length;
+      document.getElementById('wcInterp').innerHTML = `
+        <span class="interp-label">Interpretación de la nube de palabras</span><br/>
+        El núcleo léxico está anclado por ${top5}.
+        De los 10 términos más visibles, <strong>${emoCountInTop} poseen carga emocional directa</strong> según Paul Ekman,
+        lo que revela qué conceptos quedan grabados con mayor fuerza en la memoria del receptor.
+      `;
+    }
+
+    // Word cloud hover tooltip
+    (function setupCloudTooltip() {
+      const canvas = document.getElementById('wordCloudCanvas');
+      const tip = document.getElementById('wcTooltip');
+      canvas.addEventListener('mousemove', (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = ev.clientX - rect.left;
+        const my = ev.clientY - rect.top;
+        const hit = cloudHitboxes.find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+        if (hit && lastAnalysis) {
+          const pct = ((hit.item.count / Math.max(1, lastAnalysis.totalWords)) * 100).toFixed(2);
+          const emoLabel = hit.item.emotion ? `${EKMAN_META[hit.item.emotion].emoji} ${EKMAN_META[hit.item.emotion].label}` : 'Término temático / neutro';
+          tip.innerHTML = `<strong>${hit.item.display}</strong><br/>Frecuencia: ${hit.item.count} (${pct}% del texto)<br/>Clasificación: ${emoLabel}`;
+          tip.style.left = `${Math.min(rect.width - 210, mx + 14)}px`;
+          tip.style.top = `${Math.max(8, my - 10)}px`;
+          tip.style.opacity = '1';
+        } else {
+          tip.style.opacity = '0';
+        }
+      });
+      canvas.addEventListener('mouseleave', () => { tip.style.opacity = '0'; });
+    })();
+
+    /* --- 6 PAUL EKMAN EMOTION CARDS --- */
+    function renderEkmanBoxes(d) {
+      const container = document.getElementById('ekmanBoxes');
+      const pal = getPalette();
+
+      container.innerHTML = EKMAN_ORDER.map(e => {
+        const meta = EKMAN_META[e];
+        const color = pal[e];
+        const count = d.emotionCounts[e];
+        const pct = d.emotionPct[e];
+        const words = [...d.emotionWordMap[e].entries()]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 14);
+
+        const chipsHtml = words.length > 0
+          ? words.map(([w, c]) => `<span class="word-chip" style="border-color:${color}66">${w}<span>×${c}</span></span>`).join('')
+          : `<span style="font-size:0.8rem;color:#94a3b8;font-style:italic;">Sin palabras detectadas para esta emoción.</span>`;
+
+        const dynamicNote = count > 0
+          ? `<strong>Interpretación:</strong> ${meta.genreNote[currentGenre]}`
+          : `<strong>Lectura:</strong> Ausencia de ${meta.label.toLowerCase()} explícita; ${meta.ekmanDef.toLowerCase()}`;
+
+        return `
+          <div class="ekman-card" style="border-top:3px solid ${color}">
+            <div class="ekman-top">
+              <div class="ekman-title">
+                <span class="ekman-dot" style="background:${color}"></span>
+                <span>${meta.emoji} ${meta.label}</span>
+              </div>
+              <span class="ekman-stat" style="color:${color}">${count} · ${pct.toFixed(1)}%</span>
+            </div>
+            <div class="ekman-bar">
+              <div class="ekman-bar-fill" style="width:${Math.min(100, pct)}%;background:${color}"></div>
+            </div>
+            <div class="word-chips">${chipsHtml}</div>
+            <div class="ekman-note">${dynamicNote}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* --- CLASSIFICATION TABLE --- */
+    function renderClassificationTable(d) {
+      const tbody = document.getElementById('classificationTableBody');
+      const search = normalizeText(document.getElementById('tableSearch').value.trim());
+      const emoFilter = document.getElementById('tableFilterEmotion').value;
+      const sortBy = document.getElementById('tableSort').value;
+      const pal = getPalette();
+
+      let rows = [...d.classifiedWords];
+      if (emoFilter !== 'all') {
+        rows = rows.filter(r => r.emotion === emoFilter);
+      }
+      if (search) {
+        rows = rows.filter(r => r.norm.includes(search));
+      }
+
+      if (sortBy === 'alpha') {
+        rows.sort((a, b) => a.display.localeCompare(b.display));
+      } else if (sortBy === 'emotion') {
+        rows.sort((a, b) => a.emotion.localeCompare(b.emotion) || b.count - a.count);
+      } else {
+        rows.sort((a, b) => b.count - a.count || a.display.localeCompare(b.display));
+      }
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-msg">No se encontraron palabras emocionales con los filtros aplicados.</td></tr>`;
+      } else {
+        tbody.innerHTML = rows.map((r, i) => {
+          const meta = EKMAN_META[r.emotion];
+          const polClass = meta.polarity > 0.5 ? 'pol-pos' : (meta.polarity < 0 ? 'pol-neg' : 'pol-neu');
+          const intenLabel = r.weight >= 1.4 ? 'Alta (1.5×)' : (r.weight >= 1.0 ? 'Media (1.0×)' : 'Contextual (0.9×)');
+          return `
+            <tr>
+              <td>${i + 1}</td>
+              <td><strong>${r.display}</strong></td>
+              <td>${r.count}</td>
+              <td><span class="badge-emotion" style="background:${pal[r.emotion]}">${meta.emoji} ${meta.label}</span></td>
+              <td><span class="badge-pol ${polClass}">${meta.polLabel}</span></td>
+              <td>${intenLabel}</td>
+              <td><code>tokenizers → syuzhet</code></td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Dynamic interpretation for table
+      const uniqueEmoWords = d.classifiedWords.length;
+      const topEmo = d.classifiedWords[0];
+      document.getElementById('tableInterp').innerHTML = `
+        <span class="interp-label">Interpretación del cuadro léxico</span><br/>
+        Se clasificaron <strong>${uniqueEmoWords} términos emocionales únicos</strong> (${d.totalEmotionalTokens} menciones totales).
+        ${topEmo ? `La palabra detonante más reiterada es <strong>"${topEmo.display}"</strong> (${topEmo.count} veces, asociada a <strong>${EKMAN_META[topEmo.emotion].label}</strong>).` : 'Agrega un texto con mayor carga expresiva para enriquecer la matriz.'}
+      `;
+    }
+
+    /* --- ANNOTATED TEXT VIEWER --- */
+    function renderAnnotatedText(d) {
+      const pal = getPalette();
+      const legend = document.getElementById('annotatedLegend');
+      legend.innerHTML = EKMAN_ORDER.map(e => `
+        <span class="legend-item">
+          <span class="ekman-dot" style="background:${pal[e]};width:10px;height:10px;"></span>
+          ${EKMAN_META[e].emoji} ${EKMAN_META[e].label}
+        </span>
+      `).join('');
+
+      // Reconstruct text preserving whitespace & punctuation while wrapping emotional words
+      const box = document.getElementById('annotatedText');
+      let html = '';
+      let tokenIdx = 0;
+      const regex = /([a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+)|([^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+)/g;
+      let match;
+
+      function escapeHtml(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      while ((match = regex.exec(d.workingText)) !== null) {
+        if (match[1]) {
+          const ann = d.tokenAnnotations[tokenIdx++];
+          if (ann && ann.emotion) {
+            const c = pal[ann.emotion];
+            const meta = EKMAN_META[ann.emotion];
+            const negHint = ann.negated ? ' (ajustada por negación contextual NLP)' : '';
+            html += `<span class="hl-word" style="background:${c}24;border-bottom-color:${c};color:#0f172a" title="${meta.emoji} ${meta.label}${negHint}">${escapeHtml(match[1])}</span>`;
+          } else {
+            html += escapeHtml(match[1]);
+          }
+        } else {
+          html += escapeHtml(match[2]);
+        }
+      }
+      box.innerHTML = html;
+    }
+
+    /* ============================================================================
+       8. UI EVENTS, FILE UPLOAD, CSV EXPORT & HISTORY MODAL
+       ============================================================================ */
+    function runAnalysis() {
+      const text = elInput.value.trim();
+      if (!text) {
+        alert('Por favor escribe o pega un texto, o haz clic en "Cargar ejemplo del género" para comenzar.');
+        return;
+      }
+      lastAnalysis = analyzeText(text, {
+        filterStopwords: document.getElementById('optStopwords').checked,
+        detectNegation: document.getElementById('optNegation').checked
+      });
+      renderAll(lastAnalysis);
+      elResultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // Genre buttons
+    document.querySelectorAll('.genre-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.genre-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentGenre = btn.dataset.genre;
+        if (lastAnalysis) renderAll(lastAnalysis);
+      });
+    });
+
+    // Load sample
+    document.getElementById('btnLoadSample').addEventListener('click', () => {
+      elInput.value = SAMPLES[currentGenre] || SAMPLES.discurso;
+      updateInputMeters();
+      runAnalysis();
+    });
+
+    // Clear
+    document.getElementById('btnClear').addEventListener('click', () => {
+      elInput.value = '';
+      updateInputMeters();
+      elResultsSection.classList.add('hidden');
+      lastAnalysis = null;
+    });
+
+    // File upload (.txt)
+    document.getElementById('fileUpload').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        elInput.value = String(ev.target.result || '');
+        updateInputMeters();
+        runAnalysis();
+      };
+      reader.readAsText(file, 'UTF-8');
+      e.target.value = '';
+    });
+
+    // Live meters
+    elInput.addEventListener('input', updateInputMeters);
+
+    // Analyze button
+    document.getElementById('btnAnalyze').addEventListener('click', runAnalysis);
+
+    // Palette change
+    document.getElementById('paletteSelect').addEventListener('change', (e) => {
+      currentPalette = e.target.value;
+      if (lastAnalysis) renderAll(lastAnalysis);
+    });
+
+    // Word cloud mode change
+    document.getElementById('wcModeSelect').addEventListener('change', () => {
+      if (lastAnalysis) renderWordCloud(lastAnalysis);
+    });
+
+    // Table filters
+    ['tableSearch', 'tableFilterEmotion', 'tableSort'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        if (lastAnalysis) renderClassificationTable(lastAnalysis);
+      });
+      document.getElementById(id).addEventListener('change', () => {
+        if (lastAnalysis) renderClassificationTable(lastAnalysis);
+      });
+    });
+
+    // CSV Export
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      if (!lastAnalysis || lastAnalysis.classifiedWords.length === 0) return;
+      const header = ['Palabra', 'Frecuencia', 'Emocion_Ekman', 'Polaridad', 'Peso'];
+      const lines = [header.join(',')];
+      lastAnalysis.classifiedWords.forEach(r => {
+        const meta = EKMAN_META[r.emotion];
+        lines.push([`"${r.display}"`, r.count, `"${meta.label}"`, `"${meta.polLabel}"`, r.weight].join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `analisis_emociones_${currentGenre}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Resize redraw for word cloud
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (lastAnalysis) renderWordCloud(lastAnalysis);
+      }, 220);
+    });
+
+    // Modal controls (Packages & Alan Turing Story)
+    const modal = document.getElementById('storyModal');
+    const tabPackages = document.getElementById('tabPackages');
+    const tabTuring = document.getElementById('tabTuring');
+
+    function openStoryModal(defaultTab = 'packages') {
+      modal.classList.add('open');
+      switchModalTab(defaultTab);
+    }
+    function closeStoryModal() {
+      modal.classList.remove('open');
+    }
+    function switchModalTab(tabName) {
+      document.querySelectorAll('.modal-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.tab === tabName);
+      });
+      tabPackages.classList.toggle('hidden', tabName !== 'packages');
+      tabTuring.classList.toggle('hidden', tabName !== 'turing');
+    }
+
+    document.getElementById('btnOpenStory').addEventListener('click', () => openStoryModal('packages'));
+    document.querySelectorAll('[data-open-story]').forEach(el => {
+      el.addEventListener('click', () => openStoryModal(el.dataset.openStory));
+    });
+    document.getElementById('btnCloseModal').addEventListener('click', closeStoryModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeStoryModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('open')) closeStoryModal();
+    });
+    document.querySelectorAll('.modal-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchModalTab(btn.dataset.tab));
+    });
+
+    // Initialize with default political speech sample so the user immediately sees the full simulator
+    elInput.value = SAMPLES.discurso;
+    updateInputMeters();
+    lastAnalysis = analyzeText(elInput.value, { filterStopwords: true, detectNegation: true });
+    renderAll(lastAnalysis);
+  </script>
+</body>
+</html>
